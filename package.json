@@ -1,0 +1,1 @@
+{"name":"little-world","private":true,"type":"module","scripts":{"build":"python build.py"},"dependencies":{"three":"0.180.0"},"devDependencies":{"esbuild":"0.28.2"}}

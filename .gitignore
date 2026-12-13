@@ -1,0 +1,9 @@
+work/
+outputs/
+node_modules/
+__pycache__/
+*.img
+*.xz
+*.key
+*.env
+*.log
