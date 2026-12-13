@@ -1,5 +1,6 @@
 """One small, ephemeral household island. Never receive names, text or artwork."""
 import json
+import ranch
 from teamwork import teams, play
 import random
 from pathlib import Path
@@ -16,7 +17,7 @@ games = {"garden": [], "pond": [], "match": []}
 rounds = {key: 0 for key in (*games, *teams)}
 miss_until = 0
 acorns = json.loads(Path(__file__).with_name("acorns.json").read_text())
-places = {*teams, "shop", "fishing", "aquarium", "adopt", "atlas", "map", "garden", "pond", "match", "train", "ocean", "draw", "gallery", "paint", "closet", "profiles"}
+places = {*teams, "farm","garage", "shop", "fishing", "aquarium", "adopt", "atlas", "map", "garden", "pond", "match", "train", "ocean", "draw", "gallery", "paint", "closet", "profiles"}
 
 
 settings = dict(paused=False, weather=0, hour=10)
@@ -28,7 +29,7 @@ last_save = None
 def snapshot():
     # A mismatched pair is only a transient animation.
     boards = {**games, "match": games["match"][:-2] if miss_until else games["match"]}
-    return dict(version=1, games=boards, deck=deck, rounds=rounds, teams=teams,
+    return dict(version=1, farm=ranch.farm, games=boards, deck=deck, rounds=rounds, teams=teams,
                 profiles=profiles, settings=settings)
 
 
@@ -57,6 +58,7 @@ def load(folder):
         for name, target in [("games",games),("rounds",rounds),("teams",teams),
                              ("settings",settings),("profiles",profiles)]:
             target.update(obj[name])
+        ranch.farm.update(obj.get("farm",{}))
         deck[:] = obj["deck"]
     save()
 
@@ -73,16 +75,20 @@ def update(d):
     profile = d.get("profile", uid)
     if not isinstance(profile, str) or not re.fullmatch("[a-f0-9]{24}",profile):
         raise ValueError
+    drive = d.get("drive",[-30,-2,0,0])
+    if not (isinstance(drive,list) and len(drive)==4 and all(type(v) in (float,int) and abs(v)<=80 for v in drive)
+            and type(drive[3]) is int and 0<=drive[3]<=5):
+        raise ValueError
     line = d.get("line",-1)
     seq, actions = d["seq"], d["actions"]
     if not (type(line) is int and -1<=line<=4 and isinstance(uid, str) and re.fullmatch("[a-f0-9]{24}", uid)
             and isinstance(pos, list) and len(pos) == 3
-            and all(type(v) in (int, float) and abs(v) <= 50 for v in pos)
+            and all(type(v) in (int, float) and abs(v) <= 72 for v in pos)
             and isinstance(style, list) and len(style) == 3
             and all(type(v) is int and 0 <= v < lim for v, lim in zip(style, (5, 8, 7)))
             and place in places and type(seq) is int and 0 <= seq < 2**40
             and isinstance(actions, list) and len(actions) <= 12
-            and all(isinstance(a,list) and len(a)==3 and a[0] in (*games,*teams,'pick','trade','feed','catch','wave','heart','whistle')
+            and all(isinstance(a,list) and len(a)==3 and a[0] in (*games,*teams,*ranch.actions,'pick','trade','feed','catch','wave','heart','whistle')
                     and type(a[1]) is int and type(a[2]) is int for a in actions)):
         raise ValueError
     now = time.monotonic()
@@ -100,7 +106,10 @@ def update(d):
     if place != "closet":
         record["style"] = style
     bag = record.setdefault("bag", dict(food=3,nuts=0,picked=[],caught=0))
-    me.update(line=line,profile=profile, pos=pos, style=style, place=place, seen=now)
+    ranch.init(bag)
+    if place!="garage":
+        me["race"] = None
+    me.update(drive=drive,line=line,profile=profile, pos=pos, style=style, place=place, seen=now)
     if line < 1:
         me["landed"] = False
     cards = games["match"]
@@ -112,6 +121,9 @@ def update(d):
         for name,i,r in ([] if settings["paused"] else actions):
             if name in ("wave","heart","whistle"):
                 me.update(signal=name,stamp=now)
+                continue
+            if name in ranch.actions:
+                ranch.command(me,players.values(),record,name,i,r,now-start)
                 continue
             if name == "pick":
                 if place == "map" and 0 <= i < len(acorns) and i not in bag["picked"]:
@@ -168,11 +180,13 @@ def update(d):
                         bag["food"] -= 1
                     hits.append(i)
                     reward(name,name)
+    if not settings["paused"]:
+        ranch.checkpoint(me,record,now-start)
     peer = next((p for k,p in players.items() if k!=uid and p["place"] not in ("profiles","closet")),None)
     save()
     if peer:
         peer = {k:v for k,v in peer.items() if k!="profile"}
-    return dict(settings=settings, stats=record, time=now-start, slot=me["slot"], peer=peer, teams=teams, games=games, rounds=rounds, deck=deck, miss=bool(miss_until))
+    return dict(farm=ranch.farm,race=me.get("race"),settings=settings, stats=record, time=now-start, slot=me["slot"], peer=peer, teams=teams, games=games, rounds=rounds, deck=deck, miss=bool(miss_until))
 
 
 def exchange(raw):

@@ -1,0 +1,13 @@
+#kids .ranchStatus,#kids .plotTip{position:absolute;top:3vh;left:50%;translate:-50% 0;background:#fff6dd;color:#263950;padding:1vmin 2vmin;font-size:clamp(16px,3.2vmin,32px);border-radius:30px;box-shadow:0 4px #66442255;white-space:pre;pointer-events:none}
+#kids .plotTip{pointer-events:auto;cursor:pointer;translate:-50% -50%;padding:.6vmin 1.2vmin}
+#kids .palette{display:flex;gap:1vmin;justify-content:center;flex-basis:100%}
+#kids .palette button{width:7vmin;height:7vmin;min-width:36px;min-height:36px;color:white}
+#kids .motors button,#kids .crops button{font-size:clamp(18px,4vmin,37px);padding:1.4vmin;touch-action:none}
+#kids .motors button.gas{background:#36bd71;color:white;min-width:17vmin}
+#kids .stall{display:grid;grid-template-columns:repeat(2,1fr);gap:1.6vmin;position:absolute;top:49%;right:4vw;translate:0 -50%;background:#794c37e8;padding:2vmin;border:5px solid #e8b571;border-radius:26px}
+#kids .stall button{font-size:clamp(16px,3.1vmin,32px);min-height:9vmin;padding:1vmin}
+#kids .stall button:disabled{opacity:.68}
+#kids .stall .stock{grid-column:span 2;font-size:clamp(16px,3vmin,30px);text-align:center;color:white}
+#kids[data-page=atlas] button.pin{translate:-50% -50%;margin:0;min-width:0;padding:4px 7px;font-size:clamp(10px,1.55vmin,17px)}
+#kids[data-page=atlas] button.pin span{font-size:clamp(17px,4vmin,40px)}
+@media(max-aspect-ratio:1/1){#kids .stall{right:50%;top:auto;bottom:3%;translate:50% 0;width:89vw}#kids .ranchStatus{top:14vh}}

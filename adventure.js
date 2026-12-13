@@ -95,9 +95,10 @@ export function actor(){
 }
 
 export const stops={
+ ...(location.protocol==='http:'?{farm:['🚜','Farm',43,5],garage:['🛻','Garage',-37,6]}:{}),
  shop:['🏪','Shop',2,18],fishing:['🎣','Fishing',2,26],
  aquarium:['🐠','Aquarium',20,22],adopt:['🐾','Pets',-19,1],
- ...(location.protocol==='http:'?{sky:['🎈','Sky',-12,18],picnic:['🍓','Picnic',20,13]}:{}),
+ ...(location.protocol==='http:'?{sky:['🎈','Sky',-12,18],picnic:['🍓','Picnic',36,-9]}:{}),
  garden:['🌻','Garden',14,19.7],train:['🚂','Train',6,15.6],pond:['🦆','Ducks',.5,.5],
  match:['🧩','Match',-12,8],ocean:['🐠','Ocean',10,26],draw:['🎨','Draw',10.5,7.4],gallery:['🖼️','Gallery',17,6]
 }
@@ -112,13 +113,13 @@ export function adventure(w,keys,screen,visit,back,showSignal,receive){
  let profile=id
  try{profile=localStorage.explorerId||id;localStorage.explorerId=profile}catch{}
  state.view=0;state.line=-1
- state.action=(name,i=0)=>{if(online&&send.length<12)send.push([name,i,state.rounds[name]||0])}
+ state.action=(name,i=0,version=state.rounds[name]||0)=>{if(online&&send.length<12)send.push([name,i,version])}
  state.emote=name=>{waveEnd=clock()+1.8;showSignal(name,false);state.action(name)}
  async function sync(){
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),2400)
   try{
    pending??={seq:++seq,actions:send.splice(0,12)}
-   const r=await fetch('/island',{method:'POST',headers:{'Content-Type':'application/json'},signal:ctrl.signal,body:JSON.stringify({id,profile,line:state.line,style:state.style,place:screen(),pos:[pos.x,pos.z,heading],...pending})})
+   const r=await fetch('/island',{method:'POST',headers:{'Content-Type':'application/json'},signal:ctrl.signal,body:JSON.stringify({id,profile,drive:state.drive,line:state.line,style:state.style,place:screen(),pos:[pos.x,pos.z,heading],...pending})})
    if(!r.ok)throw Error()
    let d=await r.json();pending=null;state.full=!!d.full
    if(d.full)throw Error()
@@ -149,6 +150,8 @@ export function adventure(w,keys,screen,visit,back,showSignal,receive){
   })
  }
  function allowed(x,z){
+  if(Math.abs(x+44)<3.96&&Math.abs(z+3)<3.02)return false
+  if(Math.abs(x-40)<3.96&&Math.abs(z+5)<3.02||Math.hypot(x-45,z+5)<1.92)return false
   if(x>-13.75&&x<3.75&&z>8.75&&z<15.25&&railGap(x,z)<2.25)return false
   if(Math.abs(x-w.river(8))<3.14&&Math.abs(z-8)>.54&&Math.abs(z-8)<1.32)return false
   return w.height(x,z)>.28&&w.height(x,z)<8&&Math.hypot(x+5,z+6)>7.1&&
@@ -186,7 +189,7 @@ export function adventure(w,keys,screen,visit,back,showSignal,receive){
   part(balloon,new T.CylinderGeometry(.56,.45,.56,12),0xc88242,0,.3,0)
   balloon.position.set(-14,w.height(-14,17)+.45,17)
   w.update.push(t=>balloon.position.y=w.height(-14,17)+.55+.23*Math.sin(t*1.6))
-  basket.position.set(21.6,w.height(21.6,12),12)
+  basket.position.set(36,w.height(36,-10),-10)
   part(basket,new T.CylinderGeometry(1,.8,.95,16),0xc5803c,0,.48,0)
   part(basket,new T.TorusGeometry(.91,.092,6,32),0x945b26,0,1,0)
   for(let i=0;i<6;i++){
@@ -203,8 +206,8 @@ export function adventure(w,keys,screen,visit,back,showSignal,receive){
  state.allowed=allowed;state.carAt=carAt
  let safe=start.clone()
  // Breadth-first search on half-metre cells. Rebuild only on a new tap.
- const cost=new Uint8Array(145*145),index=(x,z)=>Math.round(x*2)+72+145*(Math.round(z*2)+72)
- const point=k=>[k%145*.5-36,Math.floor(k/145)*.5-36]
+ const cost=new Uint8Array(273*145),index=(x,z)=>Math.round(x*2)+136+273*(Math.round(z*2)+72)
+ const point=k=>[k%273*.5-68,Math.floor(k/273)*.5-36]
  for(let i=0;i<cost.length;i++)cost[i]=+allowed(...point(i))
  function walk(x,z,name=''){
   const q=[index(pos.x,pos.z)],parent=new Int32Array(cost.length).fill(-1)
@@ -212,10 +215,10 @@ export function adventure(w,keys,screen,visit,back,showSignal,receive){
   for(let j=0;j<q.length;j++){
    const k=q[j],[a,b]=point(k),dist=(a-x)**2+(b-z)**2
    if(dist<best){best=dist;end=k;if(dist<.14)break}
-   for(const offset of [-1,1,145,-145,144,-144,146,-146]){
+   for(const offset of [-1,1,273,-273,272,-272,274,-274]){
     const n=k+offset
-    if(Math.abs(offset)>1&&Math.abs(offset)!==145){
-     const step=offset>0?145:-145
+    if(Math.abs(offset)>1&&Math.abs(offset)!==273){
+     const step=offset>0?273:-273
      if(!cost[k+step]||!cost[n-step])continue
     }
     if(cost[n]&&parent[n]===-1){
@@ -280,7 +283,7 @@ export function adventure(w,keys,screen,visit,back,showSignal,receive){
    if(route.length){
     const [x,z]=route.at(-1);dx=x-pos.x;dz=z-pos.z
    }
-   const len=Math.hypot(dx,dz),dist=Math.min(len,dt*5.1)
+   const len=Math.hypot(dx,dz),dist=Math.min(len,dt*(route.length?8.8:5.1))
    if(len>.001){
     const x=pos.x+dx*dist/len,z=pos.z+dz*dist/len
     const clear=(a,b)=>allowed(a,b)&&!carAt(a,b,1.6)
@@ -322,7 +325,7 @@ export function adventure(w,keys,screen,visit,back,showSignal,receive){
    eye.copy(pos).add(V(0,h,d));aim.copy(pos).add(V(0,.85,-.65))
    eye.y=Math.max(eye.y,w.height(eye.x,eye.z)+.8)
   }
-  if(wide){eye.set(0,63,34);aim.set(0,2,3)}
+  if(wide){const d=Math.max(82,151/w.camera.aspect);eye.set(0,d*.91,d*.42);aim.set(0,2,0)}
   return editing||playing||wide
  }
  return state

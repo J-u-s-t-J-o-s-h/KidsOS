@@ -102,7 +102,7 @@ export function storeView(w){
  return (dt,eye,aim,_,t)=>{
   const h=w.height(2,16.7)
   eye.set(2+.25*Math.sin(t*.6),h+1.89,16.7+Math.max(5.4,5.8/w.camera.aspect))
-  aim.set(2,h+1.25,16.7)
+  aim.set(w.camera.aspect>1?3.34:2,h+(w.camera.aspect>1?1.25:.28),16.7)
  }
 }
 

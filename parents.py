@@ -58,6 +58,15 @@ class Admin(BaseHTTPRequestHandler):
         except (ValueError, KeyError, TypeError):
             return self.send_error(400)
         with game.lock:
+            if key == 'paused' and value != game.settings[key]:
+                if value:
+                    game.pause_started = time.monotonic()
+                else:
+                    elapsed = time.monotonic() - getattr(game,'pause_started',time.monotonic())
+                    for player in game.players.values():
+                        race = player.get('race')
+                        if race and race['start'] is not None:
+                            race['start'] += elapsed
             game.settings[key] = value
             game.save()
         self.send(b'{}')

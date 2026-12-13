@@ -20,9 +20,10 @@ export function terrain(w) {
   }
   const N=320, S=N+1, step=.255
   const pos=[],rgb=[],idx=[],hole=[],uv=[]
+  const across=u=>u*.425
   const axis=u=>u*step+Math.sign(u)*Math.max(0,Math.abs(u)-138)**2*.072
   for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){
-    const x=axis(i-N/2),z=axis(j-N/2),y=H(x,z)
+    const x=across(i-N/2),z=axis(j-N/2),y=H(x,z)
     pos.push(x,y,z);uv.push(x*.28+z*.07,y*.27+z*.29-x*.04)
     hole.push((z<0 && y>3.22 && y<5.91 && railDist(x,z)<1.31) || (z< -25 && y<4.65 && y>.1 && Math.abs(x+5)<2.14))
   }

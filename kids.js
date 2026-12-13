@@ -1,3 +1,4 @@
+import {countryside} from './ranch.js'
 import {outdoors} from './outdoors.js'
 import {workshop} from './workshop.js'
 import {petWalk,fur,collars,landmarks} from './habitats.js'
@@ -46,7 +47,8 @@ export function kids({w,select,whistle,keys,icons}){
  function icon(n){return '<svg viewBox="0 0 24 24"><path d="'+icons[n]+'"/></svg>'}
  function tile(p,name,graphic,fn){return btn(p,name,graphic+'<b>'+name+'</b>',fn,'tile')}
  function show(s,mode='Home'){
-  if(island)island.line=-1
+  if(island){island.line=-1;island.drive=undefined}
+  if(w.raceShed)w.raceShed.visible=true
   w.feedTank=null
   w.stage?.reset();screen=s;stepUI=()=>{};markers=[];peerButton=null;select(mode);ui.replaceChildren();ui.dataset.page=s
   for(let k of Object.keys(keys))keys[k]=false
@@ -78,6 +80,16 @@ export function kids({w,select,whistle,keys,icons}){
   if(screen==='shop'){
    const trade=ui.querySelector('[aria-label="Trade"]')
    if(trade)trade.disabled=bag.nuts<2
+   const stock=ui.querySelector('.stock')
+   if(stock){
+    const count=bag.crops?.reduce((a,b)=>a+b,0)||0
+    stock.textContent='🧺 × '+count+'     🪙 × '+(bag.coins||0)
+    ui.querySelector('[aria-label="Sell harvest"]').disabled=!count
+    ui.querySelector('[aria-label="Buy feed"]').disabled=!bag.coins
+    const gold=ui.querySelector('[aria-label="Gold paint"]')
+    gold.disabled=!!bag.paint||!(bag.coins>=3)
+    gold.textContent=bag.paint?'🚙 🟡 ✓':'3 🪙 → 🚙 🟡'
+   }
   }
  }
  function spend(name,i=0){
@@ -98,8 +110,17 @@ export function kids({w,select,whistle,keys,icons}){
  function travel(place){showMap();island.go(place)}
  function hunt(){showMap();say('acorn');trail.guide()}
  function shop(){
-  show('shop');w.stage.shop();say('shop')
-  const row=node('div',ui,'dock market')
+  show('shop');w.stage.shop();say(solo()?'shop':'market')
+  const row=node('div',ui,'stall')
+  if(!solo()){
+   node('div',row,'stock')
+   btn(row,'Visit farm','🚜 Farm',()=>travel('farm'))
+   btn(row,'Sell harvest','🥕 → 2 🪙',()=>spend('sell'))
+   btn(row,'Buy feed','🪙 → 🥣 × 4',()=>spend('buy',0))
+   btn(row,'Gold paint','',()=>spend('buy',1))
+   btn(row,'Visit garage','🚙 Garage',()=>travel('garage'))
+   btn(row,'Go fishing','🎣',()=>travel('fishing'))
+  }
   btn(row,'Find acorns','🔎 🌰',hunt)
   btn(row,'Trade','🌰🌰 → 🥣 × 6',()=>spend('trade'),'save')
   btn(row,'Go to ducks','🦆',()=>travel('pond'))
@@ -122,7 +143,8 @@ export function kids({w,select,whistle,keys,icons}){
    if(wasSynced&&bag.nuts>old.nuts&&screen==='map'){
     say(bag.nuts===1?'one':bag.nuts===2?'two':'yay');trail.advance()
    }
-   if(wasSynced&&bag.food>old.food&&screen==='shop')say('trade')
+   if(wasSynced&&screen==='shop'&&(bag.coins>old.coins||bag.paint&&!old.paint))say('yay')
+   if(wasSynced&&bag.food>old.food&&screen==='shop')say(bag.food-old.food===6?'trade':'yay')
    if(screen==='aquarium'&&bag.food<old.food)w.stage.feed?.(tankX)
    wasSynced=true;refreshBag()
   }
@@ -174,6 +196,8 @@ export function kids({w,select,whistle,keys,icons}){
    stepUI=teamGame({ui,s,island,say,art,btn,node,w})
    if(island.data)stepUI(island.data)
   }
+  else if(s==='farm'){show(s);w.stage.farm(ui,btn,node,say,travel)}
+  else if(s==='garage'){show(s);w.stage.garage(ui,btn,node,say,keys,travel)}
   else if(s==='shop')shop()
   else if(s==='fishing'){
    show('fishing');w.stage.fish(reef,ui,btn,node,say,()=>spend('catch'))
@@ -198,7 +222,7 @@ export function kids({w,select,whistle,keys,icons}){
   if(wide&&island.data?.stats){
    const scores=island.data.stats.scores
    const shelf=node('div',ui,'medals')
-   for(const [game,key] of [['sky','sky'],['picnic','picnic'],['match','pairs'],['garden','garden'],['pond','pond']]){
+   for(const [game,key] of [['sky','sky'],['picnic','picnic'],['match','pairs'],['garden','garden'],['pond','pond'],['farm','harvests'],['garage','races']]){
     const token=node('span',shelf,'')
     token.textContent=stops[game][0]+' '+(scores[key]||0)
     token.title=stops[game][1]
@@ -224,7 +248,12 @@ export function kids({w,select,whistle,keys,icons}){
   w.hudStage?.()
   if(screen!=='map'&&screen!=='atlas')return
   const wide=screen==='atlas'
-  for(let {v,el} of markers){
+  for(let {v,el,name} of markers){
+   if(wide){
+    const coords={garage:[12,55],adopt:[23,34],match:[28,54],sky:[29,76],shop:[41,67],fishing:[43,84],train:[51,54],ocean:[56,84],garden:[62,67],aquarium:[74,80],draw:[52,33],gallery:[63,43],pond:[39,36],farm:[84,54],picnic:[76,29]}
+    const [x,y]=coords[name]
+    el.hidden=false;el.style.left=x+'%';el.style.top=y+'%';continue
+   }
    project(el,v,wide?1.2:v.distanceTo(island.pos)<2?2.9:1.7)
    if(!wide&&v.distanceTo(island.pos)>10)el.hidden=true
   }
@@ -473,11 +502,12 @@ export function kids({w,select,whistle,keys,icons}){
    if(button&&!e.repeat)button.click()
    e.preventDefault()
   }
-  if(screen==='map'&&['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){keys[k]=true;e.preventDefault()}
+  if(['map','garage'].includes(screen)&&['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){keys[k]=true;e.preventDefault()}
  },true)
  island=w.island=adventure(w,keys,page,visit,showMap,signal,receive)
  const trail=outdoors(w,page,()=>bag,i=>spend('pick',i))
  landmarks(w)
+ if(island.online)countryside(w)
  const walkPet=petWalk(w,page)
  const release=companions(w,page);activities(w,page)
  w.hud=hud

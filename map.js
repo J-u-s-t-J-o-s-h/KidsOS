@@ -16,7 +16,9 @@ h+=.45*smooth(10,7.5,L)*smooth(6.7,7.4,L)
 if(z>=-1){let u=Math.abs(x-river(z));h+=(min(h,level(z)-1.1+noise*.3)-h)*smooth(2.2,1.22,u);h=min(h,level(z)+.42+.25*max(0,u-2)**1.6)}
 let shore=.23*d+.17*noise
 h+=(shore-h)*smooth(7,1,d)
-if(z>20)h=min(h,level(z)-.86+.36*Math.abs(x-river(z))**2);return max(-5+noise, h+min(0,d)*.48)
+if(z>20)h=min(h,level(z)-.86+.36*Math.abs(x-river(z))**2);const base=max(-5+noise,h+min(0,d)*.48)
+const wing=hypot((Math.abs(x)-43)/24.5,(z+2)/19)
+return max(base,min(2.62,(1-wing)*10))
 }
 export function clear(x,z){
 return hypot(x+17,z+5)<4||z>7&&z<26&&Math.abs(x-10-.5*sin((z-10)*.48))<1||height(x,z)<2.3||hypot(x+5,z+6)<7.8||z>0&&Math.abs(x-river(z))<2.6||Math.abs(hypot(x/24,(z+2)/16)-1)<.091||hypot(x-10,z-5)<8.3||hypot(x-16,z)<3||hypot(x+19,z-20)<3.5||hypot(x-10,z-29)<3||hypot(x+13,z-9)<2.8||hypot(x+17,z+5)<2.5

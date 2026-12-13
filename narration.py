@@ -40,6 +40,14 @@ lines = dict(
     trade="Six scoops! Let's feed our friends!",
     empty="Out of food? Let's visit the shop!",
     acorn="Walk over the golden acorns to pick them up!",
+    farm="Pick a seed. Tap the dirt to plant it, then give it water!",
+    harvest="Look what grew! Tap your crop to pick it.",
+    water="Now tap the little sprout to water it.",
+    bunny="Yum! Your bunny gave you a gold coin.",
+    market="Welcome! Trade acorns for food, or sell your crops for coins.",
+    garage="Pick your truck color. Let's go for a drive!",
+    race="Hold the green pedal. Steer onto the golden stars for a boost!",
+    finish="You made it! Great driving!",
     ocean="Pick a sea friend to color!",
 )
 if __name__ == "__main__":

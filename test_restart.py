@@ -36,15 +36,21 @@ with tempfile.TemporaryDirectory() as root:
     for boot in range(2):
         server = launch(root)
         try:
-            def act(seq, actions):
+            def act(seq, actions, place='garden'):
                 return req(18731,'/island',dict(id='a'*24,profile='b'*24,
-                    place='garden',style=[4,7,6],pos=[1,2,3],actions=actions,seq=seq))
+                    place=place,style=[4,7,6],pos=[1,2,3],actions=actions,seq=seq))
             if not boot:
                 a = act(1,[['garden',0,0]])
                 assert a['stats']['scores']=={'garden':1}
+                act(2,[['plant',0,0],['plant',0,0]],'farm')
+                assert act(3,[['plant',0,1]],'farm')['farm']['plots']==[2,0,0]
+                a=act(4,[['plant',0,2],['plant',0,2],['plant',7,0]],'farm')
+                assert a['stats']['bag']['crops']==[2,0,0] and a['farm']['plots']==[0,5,0]
+                a=act(5,[['sell',0,0],['buy',1,0],['buy',0,0],['buy',0,0]],'shop')
+                assert a['stats']['bag']['paint'] and a['stats']['bag']['food']==7
                 req(18732,'/control',['paused',True])
                 req(18732,'/control',['weather',2])
-                assert act(2,[['garden',1,0]])['games']['garden']==[0]
+                assert act(6,[['garden',1,0]])['games']['garden']==[0]
                 for port,path,data in [(18731,'/state',None),(18732,'/control',['paused',False])]:
                     try:
                         req(port,path,data,'http://other.invalid')
