@@ -95,11 +95,12 @@ export function actor(){
 }
 
 export const stops={
+ aquarium:['🐠','Aquarium',20,22],adopt:['🐾','Pets',-19,1],
  ...(location.protocol==='http:'?{sky:['🎈','Sky',-12,18],picnic:['🍓','Picnic',20,13]}:{}),
  garden:['🌻','Garden',14,19.7],train:['🚂','Train',6,15.6],pond:['🦆','Ducks',.5,.5],
  match:['🧩','Match',-12,8],ocean:['🐠','Ocean',10,26],draw:['🎨','Draw',10.5,7.4],gallery:['🖼️','Gallery',17,6]
 }
-const blocked=[[5,5,2.2],[10,2,2.1],[14,5,2],[8,9,2],[16,0,2],[-19,20,1.9]]
+const blocked=[[-17,-1,1.66],[21.6,20.5,1.69],[5,5,2.2],[10,2,2.1],[14,5,2],[8,9,2],[16,0,2],[-19,20,1.9]]
 export function adventure(w,keys,screen,visit,back,showSignal,receive){
  const preview=actor(),me=actor(),friend=actor(),ray=new T.Raycaster(),clock=()=>performance.now()/1000
  const online=location.protocol==='http:', state={style:[0,0,1],online,slot:0,peer:null,connected:false,rounds:{},full:false}
@@ -121,7 +122,7 @@ export function adventure(w,keys,screen,visit,back,showSignal,receive){
    let d=await r.json();pending=null;state.full=!!d.full
    if(d.full)throw Error()
    if(first&&d.slot===1)pos.x-=1.55
-   first=false;state.connected=true;state.slot=d.slot;state.peer=d.peer
+   state.waiting=false;first=false;state.connected=true;state.slot=d.slot;state.peer=d.peer
    state.rounds=d.rounds;state.data=d;w.sharedTime=d.time
    if(d.peer&&d.peer.stamp!==lastSignal&&d.peer.seen-d.peer.stamp<2){
     lastSignal=d.peer.stamp;showSignal(d.peer.signal,true)
@@ -129,7 +130,10 @@ export function adventure(w,keys,screen,visit,back,showSignal,receive){
    state.paused=d.settings?.paused
    if(d.settings){w.goal=d.settings.hour;w.weather=d.settings.weather}
    receive(d)
-  }catch{state.connected=false;state.peer=null}
+  }catch{
+   if(state.connected&&!state.full)state.waiting=true
+   state.connected=false;state.peer=null
+  }
   finally{clearTimeout(timer);setTimeout(sync,state.connected?95:1100)}
  }
  if(online)setTimeout(sync,0)

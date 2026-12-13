@@ -1,3 +1,4 @@
+import {aquarium,adoption} from './habitats.js'
 import * as T from 'three'
 import {actor} from './adventure.js'
 import {group,animal,clear,mesh,ball,box} from './toys.js'
@@ -44,7 +45,10 @@ export function activities(w,screen){
    el.style.width=el.style.height=Math.max(38,innerHeight*size/(2*d*Math.tan(w.camera.fov*Math.PI/360)))+'px'
   }
  }
- w.stage={pin,reset(){
+ w.stage={pin,tank(list){frame=aquarium(stage,list,w)},adopt(recipe){
+  clear(stage);frame=adoption(stage,recipe)
+ },reset(){
+  w.stage.feed=null
   hooks.length=0;frame=null;model=null;last='';clear(stage);stage.rotation.set(0,0,0);stage.position.set(0,0,0)
  },plots(ui,pond){
   const buttons=[...ui.querySelectorAll('.dock button')].slice(0,3)
@@ -85,7 +89,7 @@ export function activities(w,screen){
   games[name]=data
  },camera(dt,eye,aim){
   const s=screen()
-  if(!['sky','picnic','match','ocean','gallery','paint','pond','garden'].includes(s))return false
+  if(!['sky','picnic','match','ocean','gallery','paint','pond','garden','aquarium','adopt'].includes(s))return false
   if(last!==s){
    last=s
    if(s==='sky')frame=sky()
@@ -94,7 +98,7 @@ export function activities(w,screen){
    if(s==='ocean')frame=ocean()
   }
   if(!w.island.paused)t+=dt
-  if(frame)frame(dt,eye,aim,games[s])
+  if(frame)frame(dt,eye,aim,games[s],t)
   if(s==='gallery'){
    const p=w.island.pos
    eye.copy(p).add(V(0,4.2,Math.max(5,8/w.camera.aspect)));aim.copy(p).add(V(0,2.25,0))

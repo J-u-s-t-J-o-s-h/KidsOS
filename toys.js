@@ -105,6 +105,8 @@ export function companions(w,screen){
   if(!root.visible)return
   const p=w.island.pos
   root.children.forEach((m,i)=>{
+   m.visible=s==='gallery'||!!m.userData.doodle
+   if(!m.visible)return
    if(s==='gallery'){
     const offset=i-(root.children.length-1)/2
     m.position.set(p.x+offset*2.14,p.y+3.32+.15*Math.sin(2*t+i),p.z)

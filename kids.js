@@ -1,3 +1,5 @@
+import {workshop} from './workshop.js'
+import {petWalk,fur,collars,landmarks} from './habitats.js'
 import {activities} from './activities.js'
 import {companions} from './toys.js'
 import {adventure,stops,swatches} from './adventure.js'
@@ -32,6 +34,7 @@ function art(name,colors){
 export function kids({w,select,whistle,keys,icons}){
  const ui=document.createElement('section');ui.id='kids';document.body.append(ui)
  const local={},voice=new Audio()
+ let reef=[],pet=null
  let profile='',screen='',muted=false,chosen=0,book=[],draft={}
  const node=(tag,parent,cls)=>{let el=document.createElement(tag);el.className=cls;parent.append(el);return el}
  function say(word){voice.pause();if(!muted&&clips[word]){voice.src='data:audio/mpeg;base64,'+clips[word];voice.play().catch(()=>{})}}
@@ -65,6 +68,7 @@ export function kids({w,select,whistle,keys,icons}){
  }
  const pause=document.createElement('div');pause.id='familyPause';pause.hidden=true;pause.textContent='🌙  Break time';document.body.append(pause)
  function receive(d){
+  if(d.settings?.paused)pause.textContent='🌙  Break time'
   pause.hidden=!d.settings?.paused
   ui.inert=!pause.hidden
   if(island.paused)return
@@ -75,6 +79,7 @@ export function kids({w,select,whistle,keys,icons}){
   stepUI(d)
  }
  function closet(){
+  walkPet(pet)
   show('closet')
   release(book)
   const card=panel('Make your explorer'),row=node('div',card,'row')
@@ -91,9 +96,14 @@ export function kids({w,select,whistle,keys,icons}){
  function keep(){try{localStorage.lastExplorer=profile;localStorage.setItem('outfit1-'+profile,JSON.stringify(island.style))}catch{}}
  function loadStyle(){
   draft=local[profile+'draft']||{};book=local[profile]||[]
+  pet=local[profile+'pet']||null;reef=local[profile+'reef']||[]
   const animal=explorers.indexOf(profile);island.style=[animal,[0,2,6,4,3][animal],animal===0?1:2]
   try{
    book=JSON.parse(localStorage.getItem('dd1-'+profile)||'null')||book
+   pet=JSON.parse(localStorage.getItem('buddy1-'+profile)||'null')||pet
+   const storedReef=localStorage.getItem('reef1-'+profile)
+   reef=JSON.parse(storedReef||'null')||book.filter(a=>animals.includes(a.n))
+   if(!storedReef&&reef.length)persist('reef1-',reef)
    const old=JSON.parse(localStorage.getItem('outfit1-'+profile))
    if(old?.length===3&&swatches[old[1]])island.style=old
   }catch{}
@@ -110,6 +120,8 @@ export function kids({w,select,whistle,keys,icons}){
    stepUI=teamGame({ui,s,island,say,art,btn,node,w})
    if(island.data)stepUI(island.data)
   }
+  else if(s==='aquarium')tank()
+  else if(s==='adopt')adopt()
   else if(s==='match')match()
   else if(s==='draw')paint('draw')
   else if(s==='gallery')gallery()
@@ -149,6 +161,7 @@ export function kids({w,select,whistle,keys,icons}){
   if(island.online)peerButton=btn(ui,'Find friend','…',()=>{if(island.peer){if(wide)showMap();island.go('friend')}},'friend')
  }
  function hud(){
+  if(island.waiting){pause.hidden=false;pause.textContent='🌙  Waiting for the island';ui.inert=true}
   w.hudStage?.()
   if(screen!=='map'&&screen!=='atlas')return
   const wide=screen==='atlas'
@@ -256,13 +269,55 @@ export function kids({w,select,whistle,keys,icons}){
   }
   w.stage.plots(ui,pond)
  }
+ function persist(key,value){
+  try{localStorage.setItem(key+profile,JSON.stringify(value))}
+  catch{const note=node('div',document.body,'saveWarning');note.textContent='Storage full. This change is only saved until you close the tab.';setTimeout(()=>note.remove(),6000)}
+ }
+ function tank(i=0){
+  show('aquarium')
+  if(!i)say(reef.length?'aquarium':'ocean')
+  const pages=Math.max(1,Math.ceil(reef.length/8)),row=node('div',ui,'dock')
+  w.stage.tank(reef.slice(i*8,i*8+8))
+  node('div',ui,'title3d').textContent=reef.length?'My aquarium  ·  '+reef.length:'Color your first sea friend!'
+  if(pages>1)btn(row,'Previous reef','◀',()=>tank((i+pages-1)%pages))
+  btn(row,'Color a friend','🎨  Color',ocean)
+  if(reef.length)btn(row,'Feed','🫧  Feed',()=>w.stage.feed(innerWidth/2),'save')
+  if(pages>1)btn(row,'Next reef','▶',()=>tank((i+1)%pages))
+ }
+ function adopt(){
+  show('adopt');say('adopt')
+  let recipe=pet?.slice()||[0,0,0,0]
+  const card=panel('Adopt a buddy'),rows=[]
+  function preview(){
+   w.stage.adopt(recipe)
+   rows.forEach((r,i)=>Array.from(r.children).forEach((b,j)=>b.classList.toggle('picked',recipe[i]===j)))
+  }
+  function options(labels,icons,colors){
+   const i=rows.length,row=node('div',card,'row petrow');rows.push(row)
+   labels.forEach((label,j)=>{
+    const b=btn(row,label,icons?.[j]||'',()=>{recipe[i]=j;preview()})
+    if(colors)b.style.background=colors[j]
+   })
+  }
+  options(['Puppy','Kitten','Rabbit'],['🐶','🐱','🐰'])
+  options(fur.map((_,i)=>'Fur '+(i+1)),null,fur)
+  options(collars.map((_,i)=>'Collar '+(i+1)),null,collars)
+  options(['Plain','Eye patch','Spots'],['○','◐','⁙'])
+  const actions=node('div',card,'row')
+  btn(actions,'Surprise me','🎲',()=>{recipe=rows.map(r=>Math.floor(Math.random()*r.children.length));preview()})
+  btn(actions,'Adopt','♥ Adopt',()=>{
+   pet=recipe.slice();local[profile+'pet']=pet;persist('buddy1-',pet);walkPet(pet);showMap();say('adopted')
+  },'save')
+  preview()
+ }
  function ocean(){
   show('ocean','Dive');say('ocean')
+  btn(node('div',ui,'dock'),'My aquarium','🐠 Aquarium',()=>tank())
   let row=ui
   for(let [i,n] of animals.entries())tile(row,['Fish','Turtle','Crab','Whale'][i],art(n),()=>paint(n))
  }
  function paint(n,copy){
-  show('paint',n==='draw'?'Home':'Dive');say(n);chosen=0
+  show('paint',n==='draw'?'Home':'Dive');say(n==='draw'?'drawtips':n);chosen=0
   const box=panel(''),sheet=node('div',box,'sheet'),row=node('div',box,'row colors')
   let values=copy?.slice()||draft[n]||Array(16).fill('#fffdf6')
   draft[n]=values;local[profile+'draft']=draft
@@ -271,10 +326,7 @@ export function kids({w,select,whistle,keys,icons}){
    canvas=node('canvas',sheet,'pad');canvas.width=720;canvas.height=432;ctx=canvas.getContext('2d')
    ctx.fillStyle='#fffdf6';ctx.fillRect(0,0,720,432)
    if(typeof values==='string'){let im=new Image();im.onload=()=>ctx.drawImage(im,0,0);im.src=values}
-   const dot=e=>{let r=canvas.getBoundingClientRect();return [(e.clientX-r.x)*720/r.width,(e.clientY-r.y)*432/r.height]}
-   canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);ctx.strokeStyle=paints[chosen];ctx.lineWidth=chosen===8?32:13;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(...dot(e));canvas.onpointermove(e)}
-   canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){ctx.lineTo(...dot(e));ctx.stroke()}}
-   canvas.onlostpointercapture=()=>draft[n]=canvas.toDataURL()
+   workshop({box,sheet,canvas,ctx,node,btn,color:()=>paints[chosen],store:v=>draft[n]=v})
   }else{
    box.classList.add('studio');w.stage.preview(n,values)
    sheet.innerHTML=art(n,values)
@@ -286,14 +338,19 @@ export function kids({w,select,whistle,keys,icons}){
   if(n!=='draw')btn(tools,'Hear name','🔊',()=>say(n))
   btn(tools,'Save','✓ Save',()=>{
    book=[{n,v:canvas?canvas.toDataURL():values.slice()},...book].slice(0,20);local[profile]=book
-   try{localStorage.setItem('dd1-'+profile,JSON.stringify(book))}catch{}
+   if(n!=='draw'){
+    reef=[book[0],...reef];local[profile+'reef']=reef;persist('reef1-',reef)
+   }
+   persist('dd1-',book)
    release(book);gallery();say('saved')
   },'save')
  }
  function gallery(){
   show('gallery');say('gallery')
   const box=panel('My gallery'),rail=node('div',box,'row rail')
-  if(book.length)btn(box,'Explore with pets','▶ Explore',()=>showMap(),'save')
+  const galleryActions=node('div',box,'row')
+  if(reef.length)btn(galleryActions,'My aquarium','🐠 Aquarium',()=>tank())
+  if(book.length)btn(galleryActions,'Explore with pets','▶ Explore',()=>showMap(),'save')
   if(!book.length){tile(rail,'Draw','🎨',()=>paint('draw'));tile(rail,'Ocean',art('whale'),ocean)}
   for(let [j,{n,v}] of book.entries()){
    const el=btn(rail,'Picture '+(j+1),'',()=>paint(n,v),'tile')
@@ -332,6 +389,8 @@ export function kids({w,select,whistle,keys,icons}){
   if(screen==='map'&&['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){keys[k]=true;e.preventDefault()}
  },true)
  island=w.island=adventure(w,keys,page,visit,showMap,signal,receive)
+ landmarks(w)
+ const walkPet=petWalk(w,page)
  const release=companions(w,page);activities(w,page)
  w.hud=hud
  w.auto=false;w.cycle=false;w.hour=10;profiles()

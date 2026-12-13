@@ -52,6 +52,17 @@ with tempfile.TemporaryDirectory() as root:
                     except urllib.error.HTTPError as e:
                         assert e.code in (403,404)
                 saved = req(18732,'/backup')
+                req(18732,'/control',['service','stop'])
+                assert not req(18732,'/state')['running']
+                try:
+                    req(18731,'/health')
+                    raise AssertionError('game listener remained open')
+                except OSError:
+                    pass
+                for command in ['start','restart']:
+                    req(18732,'/control',['service',command])
+                    assert req(18731,'/health')['app']=='DabbleDuck'
+                    assert req(18732,'/backup')==saved
             else:
                 assert saved == req(18732,'/backup')
                 assert req(18732,'/state')['settings']['paused']

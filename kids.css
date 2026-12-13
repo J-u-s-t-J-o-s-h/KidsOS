@@ -74,3 +74,30 @@ body.child>nav, body.child>aside,body.child>#skip,body.child>#touch,body.child>#
 #kids[data-page=gallery] .rail .tile{flex-shrink:0}
 #kids[data-page=gallery] .save{font-size:2.4vmin;padding:.8vmin 2vmin}
 #kids .medals{position:absolute;bottom:1.5vh;left:50%;translate:-50% 0;background:#fff8dc;color:#164d50;padding:.7vmin 2vmin;border:3px solid white;border-radius:3vmin;font-size:clamp(14px,2.6vmin,26px);display:flex;gap:2vmin;white-space:nowrap;pointer-events:none}
+#kids .workshop{padding:2vmin 2vmin 2vmin 19vmin;max-height:95vh}
+#kids .workshop .sheet{height:min(45vh,40vw);width:min(74vh,65vw)}
+#kids .workshop .pad{width:100%;height:100%}
+#kids .brushes,#kids .stencils,#kids .sizes{display:flex;align-items:center;justify-content:center;gap:1vmin}
+#kids .brushes{position:absolute;left:1.6vmin;top:3vmin;display:grid;grid-template-columns:repeat(2,7.2vmin);row-gap:1.8vmin}
+#kids .sizes{position:absolute;left:1.6vmin;top:59vmin;gap:.75vmin}
+#kids .sizes i{display:block;background:#174e50;border-radius:50%}
+#kids .workshop .sizes button{width:4.7vmin;height:5.6vmin}
+#kids .stencils{margin-top:2vmin}
+#kids :is(.brushes,.stencils,.sizes,.petrow) button{padding:0;border-radius:2vmin;font-size:3.9vmin;width:7vmin;height:7vmin;line-height:1;box-shadow:0 .45vmin #be884c}
+#kids .workshop .stencils button{width:6.8vmin;height:6.6vmin}
+#kids .workshop .colors{gap:1vmin}
+#kids .workshop .swatch{width:5.9vmin;height:5.9vmin}
+#kids[data-page=adopt] .panel{left:74%;width:min(45vw,470px)}
+#kids .petrow{gap:1.5vmin;margin:3vmin 0}
+#kids .petrow:nth-of-type(2) button,#kids .petrow:nth-of-type(3) button{border-radius:50%;width:min(4vw,6vmin);height:min(4vw,6vmin)}
+#kids .petrow:first-of-type button{font-size:6vmin;width:10vmin;height:10vmin}
+#kids[data-page=adopt] .save,#kids[data-page=gallery] .save{margin:0}
+.saveWarning{position:fixed;top:12%;left:15%;right:15%;padding:1em;background:#fff7e3;color:#8e4221;font:600 19px system-ui;z-index:50}
+@media(max-aspect-ratio:1/1){
+ #kids[data-page=adopt] .panel{width:84vw;left:50%;top:73%;padding:1vmin}
+ #kids .petrow{margin:1.6vmin 0}
+ #kids .workshop{padding:2vmin;display:flex;flex-direction:column}
+ #kids .workshop .sheet{width:82vw;height:47vw}
+ #kids .brushes,#kids .sizes{position:static;display:flex;flex-wrap:wrap;margin-top:2vmin}
+ #kids .brushes{max-width:64vw;margin:auto;padding-top:2vmin}
+}

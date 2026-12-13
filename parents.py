@@ -32,7 +32,7 @@ class Admin(BaseHTTPRequestHandler):
             active = {p["profile"]: p["place"] for p in game.players.values()
                       if time.monotonic()-p["seen"] < 8}
             rows = [dict(**v,place=active.get(k,"offline")) for k,v in game.profiles.items()]
-            data = dict(rows=rows, settings=game.settings,
+            data = dict(rows=rows, settings=game.settings, running=self.server.game.running,
                         uptime=int(time.monotonic()-game.start))
         self.send(json.dumps(data).encode())
 
@@ -46,6 +46,12 @@ class Admin(BaseHTTPRequestHandler):
             if not 0 < length < 256:
                 raise ValueError
             key, value = json.loads(self.rfile.read(length))
+            if key == "service" and value in ("start","stop","restart"):
+                try:
+                    self.server.game.control(value)
+                except OSError:
+                    return self.send_error(503)
+                return self.send(b'{}')
             options = {"paused":[True,False],"weather":[0,1,2,3],"hour":[8,12,17,21]}
             if type(value) is not type(options[key][0]) or value not in options[key]:
                 raise ValueError

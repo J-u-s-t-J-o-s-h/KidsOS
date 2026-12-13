@@ -6,9 +6,13 @@ header{background:#0c5556;color:white}h1,h2{margin:6px 0 14px}p{line-height:1.6}
 button,a{display:inline-block;color:#164743;background:#def1ee;font:inherit;font-weight:600;border:0;border-radius:14px;padding:11px 16px;margin:4px;cursor:pointer;text-decoration:none}
 button:hover,a:hover,[aria-pressed=true]{background:#ffd377}label{display:inline-block;width:90px}
 article{padding:15px 0;border-top:1px solid #dae9e9;line-height:2}b{margin-right:15px}span{color:#447573}#pause{background:#ffda85}#error{color:#a32825}
+#service button:disabled{opacity:.42;cursor:default}#stop{color:#8e3724;background:#ffe1cf}
 </style>
-<header><small>DABBLeDUCK &nbsp; / &nbsp; HOST ONLY</small><h1>Family controls</h1><p id="health"></p><button id="pause">Pause play</button><a download="DabbleDuck-save.json" href="/backup">Download save</a></header>
+<header><small>DABBLEDUCK &nbsp; / &nbsp; HOST ONLY</small><h1>Family controls</h1><p id="health"></p><button id="pause">Pause play</button><a download="DabbleDuck-save.json" href="/backup">Download save</a></header>
 <div id="error" role="alert"></div>
+<section id="service"><h2>Game server</h2>
+<button id="start">Start</button><button id="restart">Restart</button><button id="stop">Stop</button>
+<p id="notice" aria-live="polite">These controls affect both game addresses. This dashboard stays open.</p></section>
 <section><h2>Island</h2><div id="controls"></div></section>
 <section><h2>Explorers</h2><p>Scores belong to each browser. Players in the same activity share credit.</p><div id="rows"></div></section>
 <p>World progress and scores save automatically. Artwork and outfit choices stay in the original browser. The pause screen applies to connected game tabs. This dashboard is available to anyone using this computer.</p>
@@ -28,11 +32,28 @@ for(const [k,label,opts] of [['hour','Light',['Morning','Noon','Sunset','Night']
  })
  $('#controls').append(row)
 }
+let busy=false
+for(const op of ['start','restart','stop']){
+ $('#'+op).onclick=async()=>{
+  if(busy)return
+  if(op!=='start'&&!confirm(op==='stop'?'Stop the game for both players? You can start it again here.':'Restart the game for both players? Their tabs will reconnect.'))return
+  busy=true
+  $('#notice').textContent='Updating the game server…'
+  try{
+   const r=await fetch('/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(['service',op])})
+   if(!r.ok)throw Error()
+   $('#notice').textContent=op==='stop'?'Stopped. Use Start to let players reconnect.':'Running. Open game tabs reconnect automatically.'
+  }catch{$('#notice').textContent='Could not change the game server. Check the network addresses and port.'}
+  finally{busy=false;refresh()}
+ }
+}
 async function refresh(){
  try{
  const d=await (await fetch('/state')).json()
  $('#error').textContent=''
- $('#health').textContent=(d.settings.paused?'Paused':'Running')+'  /  '+d.rows.filter(r=>r.place!=='offline').length+' online  /  '+Math.floor(d.uptime/60)+' minutes up'
+ $('#start').disabled=busy||d.running
+ $('#stop').disabled=$('#restart').disabled=$('#pause').disabled=busy||!d.running
+ $('#health').textContent=(!d.running?'Stopped':d.settings.paused?'Paused':'Running')+'  /  '+d.rows.filter(r=>r.place!=='offline').length+' online  /  '+(d.running?Math.floor(d.uptime/60):0)+' minutes up'
  $('#pause').textContent=d.settings.paused?'Resume play':'Pause play'
  $('#pause').onclick=()=>set('paused',!d.settings.paused)
  for(const b of document.querySelectorAll('[data-key]'))b.setAttribute('aria-pressed',d.settings[b.dataset.key]===Number(b.dataset.value))

@@ -28,6 +28,10 @@ lines = dict(
     garden="Let's grow some flowers! Tap a seed.",
     gallery="Here are your pictures!", saved="All saved!",
     pond="Let's feed the ducks!", train="All aboard!",
+    aquarium="Welcome to your aquarium! Tap the water to feed your friends.",
+    adopt="Pick a little buddy! Choose a color and a collar.",
+    adopted="Your new buddy is ready! Let's go exploring!",
+    drawtips="Pick a brush, or tap a picture to start drawing!",
     ocean="Pick a sea friend to color!",
 )
 if __name__ == "__main__":

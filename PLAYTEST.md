@@ -28,8 +28,21 @@ Build a walk-in cinema on the island. Use a parent-selected Jellyfin library and
 
 Camera cycles through four distances and heights. Walk over the planks on the low footbridge. Railway bridge rails block passage. Walkers wait for the train and return to their last safe point if a moving car reaches them. There is no damage. The map shows rescues, picnic orders, pairs, flowers and feedings for this browser. Use different browser profiles for separate scores. Opening a different address or clearing browser data creates a separate identity.
 
-Tap the 3D animals near the pier to color. Wide screens show a live 3D preview. Saving a picture adds a companion to the gallery. The newest three creations for the chosen animal follow you. Freehand strokes become voxel sculptures. Artwork stays local, so the other player cannot see these pets.
+Tap the 3D animals near the pier to color. Wide screens show a live 3D preview. Saving a picture adds a companion to the gallery. Recent sketches follow you while colored ocean animals live in the aquarium. Freehand strokes become voxel sculptures. Artwork stays local, so the other player cannot see these pets.
 
 On the computer running the game, open http://127.0.0.1:8174/ for the dashboard. The admin port is always the game port plus one. No password is set. Only users on this computer can reach the controls. The dashboard pauses connected clients, changes the island sky and light, lists scores and downloads a backup. It cannot control standalone files.
 
-The server writes family-saves/island.json atomically after game changes. The backup contains anonymous player IDs, outfits, scores, settings and activity state. Keep it private. To restore, stop the server, preserve the current file, copy the chosen backup as island.json in the save folder and restart. Art, positions and gestures are excluded. Run python test_restart.py to exercise two starts in a temporary folder.
+The server writes family-saves/island.json atomically after game changes. The backup contains anonymous player IDs, outfits, scores, settings and activity state. Keep it private. To restore, close the host process completely, preserve the current file, copy the chosen backup as island.json in the save folder and restart. Art, positions and gestures are excluded. Run python test_restart.py to exercise two starts in a temporary folder.
+
+
+## Aquarium, drawing and adoption
+
+Choose Aquarium on the map or My aquarium after saving an ocean animal. The first visit imports colored animals from the current explorer's gallery. Each tank displays eight creations. Use the arrows for more tanks. Tap the water or Feed to attract the animals. Aquarium entries are saved independently of the twenty-picture gallery.
+
+Choose Draw for freehand pen, chalk, spray, rainbow, eraser, fill bucket, a straight line or five shapes. Tap to stamp, drag for size. The six templates replace the current canvas. Undo brings the previous drawing back. The history holds sixteen changes while the drawing is open.
+
+Choose Pets to customize a puppy, kitten or rabbit, or roll the dice. Adopt replaces the current companion for that explorer. Pet choices, art and aquarium entries are stored in the browser and are excluded from server backups. Use the same game address, browser profile and explorer each time.
+
+In Family controls, Stop closes both LAN game listeners. Start opens them again. Restart cycles both listeners and clears active connections, preserving saved rounds and settings. The host process and loopback dashboard stay up, so restarting this way does not reload Python code. Leave the host process running for dashboard access. To change Python code or restore files, exit the host process completely. Open clients automatically retry. Use Pause for short breaks.
+
+Run python test_admin.py, python test_habitats.py and python test_restart.py to exercise the new UI, persistence and port lifecycle using isolated test servers.

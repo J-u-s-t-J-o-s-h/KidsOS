@@ -15,7 +15,7 @@ random.shuffle(deck)
 games = {"garden": [], "pond": [], "match": []}
 rounds = {key: 0 for key in (*games, *teams)}
 miss_until = 0
-places = {*teams, "atlas", "map", "garden", "pond", "match", "train", "ocean", "draw", "gallery", "paint", "closet", "profiles"}
+places = {*teams, "aquarium", "adopt", "atlas", "map", "garden", "pond", "match", "train", "ocean", "draw", "gallery", "paint", "closet", "profiles"}
 
 
 settings = dict(paused=False, weather=0, hour=10)

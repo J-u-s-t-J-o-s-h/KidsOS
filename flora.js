@@ -125,7 +125,7 @@ export function flora(w) {
   }
   const legal=(x,z,y)=>y>.83 && y<10.5 && !(z < -25 && Math.abs(x+5)<3) &&
     !(Math.abs(x-6)<2.25 && Math.abs(z)<1.72) && !w.clear(x,z);
-  const treeClear=(x,z)=>Math.abs(hypot(x/24,(z+2)/16)-1)>.132 &&
+  const treeClear=(x,z)=>hypot(x+18.5,z-2)>=4.95 && hypot(x-21,z-21)>=3.7 && Math.abs(hypot(x/24,(z+2)/16)-1)>.132 &&
     hypot(x+5,z+6)>8.3 && hypot(x-6,z)>3.5;
   const gentle=(x,z,y)=>Math.abs(y-w.height(x+.45,z))<.45 && Math.abs(y-w.height(x,z+.45))<.45;
   for(let i=0;i<3100;i++){
