@@ -1,0 +1,45 @@
+#kids .team{position:absolute;top:53%;left:50%;translate:-50% -50%;width:min(88vw,110vh);border:solid .7vmin white;border-radius:4vmin;background:#fff6da;box-shadow:0 1vmin #c08a52,0 3vmin 9vmin #15394166;text-align:center;padding:1.5vmin 2vmin 2.5vmin}
+.teamtitle,.instruction{display:flex;justify-content:center;align-items:center;gap:3vmin;font-size:clamp(18px,4vmin,42px);font-weight:900}
+.stars{color:#ffb31d;-webkit-text-stroke:1px #994f19;letter-spacing:.25vmin}
+#kids .repeat{position:absolute;right:2vmin;top:1vmin;font-size:3vmin;width:5vmin;height:5vmin;padding:0;box-shadow:none;background:#126c70;color:white}
+.teamScene{position:relative;overflow:hidden;background:linear-gradient(#60c6ed,#d8fbf3 80%);height:min(49vh,68vw);border-radius:3vmin;margin:1vmin 0}
+.team [hidden]{display:none!important}
+.hills,.teamfield,.teamwin{position:absolute;inset:0;width:100%;height:100%}
+.teamfield .dot,.ship,.rescue{position:absolute;translate:-50% -50%}
+.teamfield .dot{width:1.6vmin;height:1.6vmin;border-radius:50%;border:2px solid #fff;background:#fff9}
+.ship{height:24%;transition:top .22s,left .22s;z-index:2;filter:drop-shadow(0 5px 1px #1b476033)}
+.ship svg{height:100%}
+.rescue{width:13%;height:21%;border-radius:50%;background:#fffd;border:3px dashed #daa12a;animation:bobble 1.7s ease-in-out infinite}
+@keyframes bobble{50%{transform:translateY(-6%) rotate(4deg)}}
+.instruction{font-size:3vmin;margin:1.6vmin 0}
+.teamtools,.tools,.order,.teamwin{display:flex;justify-content:center;align-items:center;gap:2vmin}
+.tools{gap:1vmin;padding:0 1vmin}
+.tools strong{font-size:9vmin;color:#169771}
+#kids .teamkey{width:min(12vw,15vmin);height:12vmin;min-height:48px;border-radius:3vmin;padding:.6vmin;font-size:7vmin;line-height:1;flex-direction:column;gap:.5vmin}
+#kids .sky .teamkey{width:min(17vw,20vmin);background:#166e7b;color:white;box-shadow:0 .7vmin #11454b}
+#kids .sky .teamkey:active{background:#0d5056}
+.teamkey span{font-size:2.7vmin;color:#e8753f}.teamkey b{font-size:4vmin}
+.teamkey svg{height:100%;width:100%}
+.picnic .teamScene{background:linear-gradient(#ffbc7d,#ffedbd 70%)}
+.picnic .teamScene:before{content:"";position:absolute;inset:68% 0 0;background:repeating-conic-gradient(#ef7b64 0 25%,#ffefd5 0 50%) 0 0/7vmin 7vmin;z-index:1;box-shadow:0 -6px #fff}
+.picnic .teamfield{z-index:2}
+.guest{position:absolute;left:3%;width:35%;bottom:10%;animation:bobble 2s infinite}
+.order{position:absolute;left:36%;top:16%;width:59%;height:43%;background:#fffdf0;box-shadow:0 .8vmin #d4a373;border-radius:5vmin;gap:0}
+.order:before{content:"";position:absolute;left:5%;bottom:-15%;border:2.7vmin solid transparent;border-left-color:#fffdf0;transform:rotate(18deg)}
+.order svg{width:29%;height:90%}
+.teamwin{flex-direction:column;background:#ffffff4d}
+.teamwin:before{content:attr(data-msg);font-size:6vmin;color:#11454b}
+#kids .teamwin button{background:#127866;color:white;font-size:4vmin}
+.twinkle{position:absolute;z-index:4;font-size:5vmin;color:#ffd34c;pointer-events:none;animation:twinkle .85s both;text-shadow:0 2px #e0851b}
+@keyframes twinkle{from{scale:0}40%{scale:1.4}to{translate:0 7vmin;opacity:0}}
+@media(max-aspect-ratio:1/1){.teamtitle{flex-direction:column;gap:0}.teamtools{flex-wrap:wrap}#kids .teamkey{width:21vw}.teamScene{height:55vw}}
+.ship svg{width:auto;display:block}
+.teamScene .hills{stroke:none}
+.jobBadges{position:absolute;top:1vmin;left:2vmin;display:flex;gap:.7vmin}
+.jobBadge{display:flex;align-items:center;gap:.2vmin;border-radius:2vmin;background:#fff;padding:.25vmin .65vmin;font-size:2vmin}
+.jobBadge svg.picture{width:4.6vmin!important;height:4vmin!important}
+.jobBadge.met{background:#9bf0b5}
+.jobBadge.met:after{content:"\2713"}
+#kids .friend.invite{background:#ffdc77;outline:4px solid #e37031}
+@media(max-aspect-ratio:6/5){.jobBadges{top:auto;bottom:1.2vmin;left:1vmin;flex-direction:column}.jobBadge{font-size:1.6vmin}}
+

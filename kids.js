@@ -1,5 +1,6 @@
 import {adventure,stops,swatches} from './adventure.js'
 import * as T from 'three'
+import {teamGame} from './team.js'
 import clips from './clips.json'
 import './kids.css'
 const animals=['fish','turtle','crab','whale']
@@ -94,7 +95,12 @@ export function kids({w,select,whistle,keys,icons}){
   el.hidden=p.z>1||p.z< -1||Math.abs(p.x)>.94||Math.abs(p.y)>.88
  }
  function visit(s){
-  if(s==='match')match()
+  if(s==='sky'||s==='picnic'){
+   show(s)
+   stepUI=teamGame({ui,s,island,say,art,btn,node})
+   if(island.data)stepUI(island.data)
+  }
+  else if(s==='match')match()
   else if(s==='draw')paint('draw')
   else if(s==='gallery')gallery()
   else if(s==='ocean')ocean()
@@ -132,6 +138,7 @@ export function kids({w,select,whistle,keys,icons}){
   if(peerButton){
    const peer=island.peer
    const label=peer?(peer.style[0]?'🦊':'🐥')+'  '+(stops[peer.place]?'→ '+stops[peer.place][0]:'2 / 2'):island.full?'Full':island.connected?'1 / 2':'…'
+   peerButton.classList.toggle('invite',peer?.place==='sky'||peer?.place==='picnic')
    if(peerButton.textContent!==label)peerButton.textContent=label
   }
  }

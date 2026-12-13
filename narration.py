@@ -8,6 +8,17 @@ import numpy as np
 from kokoro import KPipeline
 
 lines = dict(
+    sky="Let's fly together! Find the little ducklings.",
+    across="Steer left or right to reach the duckling!",
+    height="Fly up or down to reach the duckling!",
+    picnic="Let's pack a picnic! Match the fruit, and count how many.",
+    pick="Which fruit does our friend want?",
+    count="Count the fruit. Tap the same number of dots!",
+    ready="Great! Now it's your friend's turn.",
+    tryfruit="Look again. Can you find the same fruit?",
+    trycount="Let's count them together!",
+    teamwin="Hooray! You did it together!",
+    switch="Let's switch jobs!",
     home="Let's explore! Tap where you want to go.",
     choose="Who would you like to be?",
     duck="Duck!", fox="Fox!", crab="Crab!", fish="Fish!", turtle="Turtle!", whale="Whale!",

@@ -69,6 +69,7 @@ function actor(){
 }
 
 export const stops={
+ ...(location.protocol==='http:'?{sky:['🎈','Sky',-12,18],picnic:['🍓','Picnic',20,13]}:{}),
  garden:['🌻','Garden',14,19.7],train:['🚂','Train',6,15.6],pond:['🦆','Ducks',.5,.5],
  match:['🧩','Match',-12,8],ocean:['🐠','Ocean',10,26],draw:['🎨','Draw',10.5,7.4],gallery:['🖼️','Gallery',17,6]
 }
@@ -114,6 +115,29 @@ export function adventure(w,keys,screen,visit,back,showSignal,receive){
   plank.position.set(x,2.92,8);plank.receiveShadow=true;bridge.add(plank)
  }
  w.scene.add(bridge)
+ if(online){
+  const balloon=new T.Group(),basket=new T.Group()
+  const part=(group,geo,color,x,y,z)=>{
+   const m=new T.Mesh(geo,new T.MeshStandardMaterial({color}))
+   m.position.set(x,y,z);m.castShadow=true;group.add(m);return m
+  }
+  for(let i=0;i<10;i++){
+   const a=i*Math.PI/5
+   part(balloon,sphere,i%2?0xff5d53:0xffce59,.58*Math.cos(a),2.5,.58*Math.sin(a)).scale.set(.72,1.55,.72)
+  }
+  for(const side of [-1,1])part(balloon,new T.CylinderGeometry(.036,.036,1),0x805131,side*.39,.92,0)
+  part(balloon,new T.CylinderGeometry(.56,.45,.56,12),0xc88242,0,.3,0)
+  balloon.position.set(-14,w.height(-14,17)+.45,17)
+  w.update.push(t=>balloon.position.y=w.height(-14,17)+.55+.23*Math.sin(t*1.6))
+  basket.position.set(21.6,w.height(21.6,12),12)
+  part(basket,new T.CylinderGeometry(1,.8,.95,16),0xc5803c,0,.48,0)
+  part(basket,new T.TorusGeometry(.91,.092,6,32),0x945b26,0,1,0)
+  for(let i=0;i<6;i++){
+   const a=i*Math.PI/3
+   part(basket,sphere,[0xf14037,0xffaa27,0x9bcc32][i%3],.56*Math.cos(a),1,.56*Math.sin(a)).scale.setScalar(.34)
+  }
+  w.scene.add(balloon,basket)
+ }
  function floor(x,z){return Math.abs(x-w.river(8))<3.1&&Math.abs(z-8)<1?3.02:w.height(x,z)}
  // Breadth-first search on half-metre cells. Rebuild only on a new tap.
  const cost=new Uint8Array(145*145),index=(x,z)=>Math.round(x*2)+72+145*(Math.round(z*2)+72)

@@ -1,5 +1,6 @@
 """One small, ephemeral household island. Never receive names, text or artwork."""
 import json
+from teamwork import teams, play
 import random
 import re
 import time
@@ -11,9 +12,9 @@ start = time.monotonic()
 deck = [0, 1, 2] * 2
 random.shuffle(deck)
 games = {"garden": [], "pond": [], "match": []}
-rounds = {key: 0 for key in games}
+rounds = {key: 0 for key in (*games, *teams)}
 miss_until = 0
-places = {"atlas", "map", "garden", "pond", "match", "train", "ocean", "draw", "gallery", "paint", "closet", "profiles"}
+places = {*teams, "atlas", "map", "garden", "pond", "match", "train", "ocean", "draw", "gallery", "paint", "closet", "profiles"}
 
 
 def update(d):
@@ -27,7 +28,7 @@ def update(d):
             and all(type(v) is int and 0 <= v < lim for v, lim in zip(style, (2, 6, 4)))
             and place in places and type(seq) is int and 0 <= seq < 2**40
             and isinstance(actions, list) and len(actions) <= 12
-            and all(isinstance(a,list) and len(a)==3 and a[0] in (*games,'wave','heart','whistle')
+            and all(isinstance(a,list) and len(a)==3 and a[0] in (*games,*teams,'wave','heart','whistle')
                     and type(a[1]) is int and type(a[2]) is int for a in actions)):
         raise ValueError
     now = time.monotonic()
@@ -52,6 +53,10 @@ def update(d):
                 continue
             if place != name or r != rounds[name]:
                 continue
+            if name in teams:
+                paired = any(k != uid and p["place"] == name for k, p in players.items())
+                play(name, i, me["slot"], paired, rounds)
+                continue
             hits = games[name]
             size = 6 if name=="match" else 3
             if i==-1 and len(hits)==size and not (name=="match" and miss_until):
@@ -69,7 +74,7 @@ def update(d):
                 else:
                     hits.append(i)
     peer = next((p for k,p in players.items() if k!=uid and p["place"] not in ("profiles","closet")),None)
-    return dict(time=now-start, slot=me["slot"], peer=peer, games=games, rounds=rounds, deck=deck, miss=bool(miss_until))
+    return dict(time=now-start, slot=me["slot"], peer=peer, teams=teams, games=games, rounds=rounds, deck=deck, miss=bool(miss_until))
 
 
 def exchange(raw):
