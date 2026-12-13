@@ -1,0 +1,27 @@
+[connection]
+id=KidsOS
+uuid=a7627d2a-b795-423f-b4c2-52ac97d45ba8
+type=wifi
+interface-name=wlan0
+autoconnect=false
+
+[wifi]
+mode=ap
+band=bg
+channel=6
+ssid=Little World
+
+[wifi-security]
+key-mgmt=wpa-psk
+proto=rsn;
+pairwise=ccmp;
+group=ccmp;
+psk=@KEY@
+
+[ipv4]
+method=manual
+address1=10.42.0.1/24
+never-default=true
+
+[ipv6]
+method=disabled

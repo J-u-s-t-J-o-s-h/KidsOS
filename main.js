@@ -1,3 +1,5 @@
+import {connect} from './crew.js'
+const tablet=matchMedia('(pointer:coarse)').matches
 import * as T from 'three'
 import * as map from './map.js'
 import {atmosphere} from './atmosphere.js'
@@ -8,7 +10,7 @@ import {flora} from './flora.js'
 import {rail} from './rail.js'
 import {animals} from './animals.js'
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(49,innerWidth/innerHeight,.045,490),V=(...a)=>new T.Vector3(...a)
-const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:location.search.includes('qa')})
+const renderer=new T.WebGLRenderer({antialias:!tablet,preserveDrawingBuffer:location.search.includes('qa')})
 renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
 document.body.prepend(renderer.domElement)
 let seed=796;const rand=Math.random;Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
@@ -66,7 +68,8 @@ function select(name){
  mode=name;start=time;skip.hidden=true;document.body.classList.remove('opening');close();tool='';garden.classList.remove('on')
  touch.hidden=!['Walk','Fly','Dive'].includes(mode)
  if(mode==='Home'){center.set(0,3,0);theta=.276;pitch=.51;radius=87}
- if(mode==='Walk'){free.set(10.3,3.9,10.3);yaw=0;tilt=.01}
+ if(mode==='Walk'&&lastWalk){free.set(lastWalk[0],lastWalk[1]+1.25,lastWalk[2]);yaw=Math.PI-lastWalk[3];tilt=0;return}
+ if(mode==='Walk'){free.set(w.slot===1?15:12,3.9,18);yaw=w.slot===1?-1.571:1.571;tilt=-.15}
  if(mode==='Fly'){free.set(0,17,35);yaw=0;tilt=-.35}
  if(mode==='Dive'){free.set(3,-1.7,42);yaw=.28;tilt=.02}
 }
@@ -79,10 +82,10 @@ const go=n=>()=>select(n)
 button(bar,'Home',go('Home'))
 button(bar,'Explore',b=>popup(b,['Walk','Fly','Dive','Cave','Tour'].map(n=>[n,go(n)]).concat([['Intro',()=>location.reload(),'Auto']])))
 function whistle(){if(!w.audible)audio.click();w.whistle()}
-button(bar,'Train',b=>popup(b,[['Ride',go('Ride'),'Train'],['Follow',go('Follow'),'Explore'],['Whistle',whistle],['Beacon',()=>w.beacon=!w.beacon]]))
+button(bar,'Train',b=>popup(b,[['Ride',go('Ride'),'Train'],['Follow',go('Follow'),'Explore'],['Whistle',whistle],['Beacon',()=>toggleBeacon()]]))
 const garden=button(bar,'Garden',b=>popup(b,['Tree','Flower','Feed'].map(n=>[n,()=>{if(n==='Feed'){select('Pond');w.feed()}else select('Meadow');tool=n;b.classList.add('on')} ])))
-button(bar,'Time',b=>popup(b,[['Dawn',6.35,'Sunset'],['Day',10,'Time'],['Sunset',17.6],['Night',22],['Auto',null]].map(([n,h,i])=>[n,()=>{w.cycle=!h;w.goal=h},i])))
-button(bar,'Weather',b=>popup(b,['Clear','Cloud','Rain','Fog','Auto'].map((n,i)=>[n,()=>{w.auto=i===4;w.weather=i},['Time','Weather','Rain','Fog','Auto'][i]])))
+button(bar,'Time',b=>popup(b,[['Dawn',6.35,'Sunset'],['Day',10,'Time'],['Sunset',17.6],['Night',22],['Auto',null]].map(([n,h,i])=>[n,()=>{w.cycle=!h;w.goal=h;w.send?.('hour',h)},i])))
+button(bar,'Weather',b=>popup(b,['Clear','Cloud','Rain','Fog','Auto'].map((n,i)=>[n,()=>{w.auto=i===4;w.weather=i;w.send?.('weather',i)},['Time','Weather','Rain','Fog','Auto'][i]])))
 const audio=button(bar,'Sound',b=>{w.audio();b.classList.toggle('on',w.audible)})
 button($('aside'),'Detail',b=>popup(b,['Eco','Auto','High'].map((n,i)=>[n,()=>{quality=i;resize()},'Detail'])))
 button($('aside'),'Full',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())
@@ -104,8 +107,18 @@ function intro(t){
  let u=(j-1+(t-path[j-1][0])/(path[j][0]-path[j-1][0]))/(path.length-1)
  curves[0].getPoint(u,eye);curves[1].getPoint(u,aim)
 }
+function waterTap(x,z){w.ripple(x,z);w.send?.('ripple',x,z)}
+function toggleBeacon(){w.beacon=!w.beacon;w.send?.('beacon',w.beacon)}
+let lastWalk
+connect(w,()=>{
+ if(mode==='Walk')lastWalk=[free.x,free.y-1.25,free.z,Math.PI-yaw]
+ const x=w.slot===1?15:12
+ return [...(lastWalk??[x,w.height(x,18),18,w.slot===1?-1.571:1.571]),mode==='Walk']
+})
+if(w.crew)w.crew.onclick=()=>select('Walk')
 function frame(dt,snap=false){
- if(w.goal)w.hour+=(w.goal-w.hour)*(1-Math.exp(-dt*2.7));for(let f of w.update)f(time,dt)
+ if(w.goal)w.hour+=(w.goal-w.hour)*(1-Math.exp(-dt*2.7));if(w.sharedTime!==undefined)w.sharedTime+=dt
+ for(let f of w.update)f(w.sharedTime??time,dt)
  const elapsed=time-start
  if(mode==='Intro'){
  intro(Math.min(35,time));if(time>=35)select('Home')
@@ -138,11 +151,14 @@ function frame(dt,snap=false){
  camera.lookAt(look)
  renderer.render(scene,camera)
 }
-window.state=()=>[mode,tool,w.hour,w.weather,w.beacon,time];let quality=1,res=1,prev=0,sum=0,count=0
+window.state=()=>[mode,tool,w.hour,w.weather,w.beacon,time];let quality=tablet?0:1,res=1,prev=0,sum=0,count=0
 function resize(){
  camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?Math.min(92,55/camera.aspect):49;camera.updateProjectionMatrix()
- renderer.shadowMap.enabled=quality!==0;renderer.setPixelRatio(quality===0?.68:quality===2?Math.min(devicePixelRatio,2):res);renderer.setSize(innerWidth,innerHeight)
+ renderer.shadowMap.enabled=quality!==0;renderer.setPixelRatio(quality===0?(tablet?.88:.68):quality===2?Math.min(devicePixelRatio,2):res);renderer.setSize(innerWidth,innerHeight)
 }
+document.addEventListener('visibilitychange',()=>{keys={};prev=0})
+canvas.addEventListener('webglcontextlost',e=>e.preventDefault())
+canvas.addEventListener('webglcontextrestored',()=>location.reload())
 onresize=resize;resize()
 function loop(ms){
  let dt=prev?Math.min(.08,(ms-prev)/1000):0;prev=ms;time+=dt
@@ -157,13 +173,13 @@ function tap(x,y){
  ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},camera)
  if(tool==='Feed'){
  let q=ray.ray.intersectPlane(new T.Plane(V(0,1,0),-2.55),V())
- if(q&&Math.hypot(q.x+5,q.z+6)<7){w.feed(q.x,q.z);w.ripple(q.x,q.z);return}
+ if(q&&Math.hypot(q.x+5,q.z+6)<7){w.feed(q.x,q.z);waterTap(q.x,q.z);return}
  }
  let hits=ray.intersectObjects([w.ground,w.lighthouse,w.train,...w.animals],true)
  let hit=hits[0],o=hit?.object
  while(o&&o!==scene){
  if(!tool&&w.animals.includes(o)){select('Animal');focus=o;theta=.55;pitch=.25;radius=o.name==='Deer'?4:o.name==='Gull'?6:2.6;return}
- if(o===w.lighthouse){w.beacon=!w.beacon;w.chime();return}
+ if(o===w.lighthouse){toggleBeacon();w.chime();return}
  if(o===w.train){whistle();return}
  o=o.parent
  }
@@ -172,9 +188,9 @@ function tap(x,y){
  for(let h of [2.55,0]){
  let q=ray.ray.intersectPlane(new T.Plane(V(0,1,0),-h),V())
  if(q&&(!p||q.distanceTo(camera.position)<hit.distance+.1)&&(!h||Math.hypot(q.x+5,q.z+6)<7)){
- w.ripple(q.x,q.z);if(h)w.feed(q.x,q.z);return}
+ waterTap(q.x,q.z);if(h)w.feed(q.x,q.z);return}
  }
- if(p&&p.z>0&&Math.abs(p.x-w.river(p.z))<2)w.ripple(p.x,p.z)
+ if(p&&p.z>0&&Math.abs(p.x-w.river(p.z))<2)waterTap(p.x,p.z)
  else if(p&&['Tree','Flower'].includes(tool)&&w.plant(p.x,p.z,tool.toLowerCase()))w.chime()
 }
 let pointers=new Map(),moved=false

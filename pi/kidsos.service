@@ -1,0 +1,20 @@
+[Unit]
+Description=Little World game server
+Wants=kidsos-wifi.service
+After=kidsos-wifi.service
+StartLimitIntervalSec=0
+
+[Service]
+User=nobody
+Group=nogroup
+WorkingDirectory=/opt/kidsos
+ExecStart=/usr/bin/python3 -B /opt/kidsos/host.py --bind 10.42.0.1 --port 8080
+Restart=always
+RestartSec=4
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

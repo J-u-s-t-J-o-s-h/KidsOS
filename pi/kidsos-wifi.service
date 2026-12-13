@@ -1,0 +1,18 @@
+[Unit]
+Description=Little World local Wi-Fi
+Requires=NetworkManager.service
+After=NetworkManager.service systemd-rfkill.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStartPre=/usr/sbin/rfkill unblock wifi
+ExecStartPre=/usr/bin/nmcli radio wifi on
+ExecStartPre=/usr/sbin/iw reg set US
+ExecStartPre=/usr/bin/nmcli -w 25 connection up KidsOS ifname wlan0
+ExecStart=/usr/sbin/dnsmasq --keep-in-foreground --conf-file=/dev/null --port=0 --interface=wlan0 --bind-dynamic --dhcp-authoritative --dhcp-range=10.42.0.15,10.42.0.60,255.255.255.0,12h --dhcp-option=3 --dhcp-option=6 --dhcp-leasefile=/run/kidsos.leases --pid-file=/run/kidsos-dhcp.pid
+Restart=always
+RestartSec=6
+
+[Install]
+WantedBy=multi-user.target
