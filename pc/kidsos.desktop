@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Little World
+Exec=/opt/kidsos/play
+Terminal=false
+Icon=applications-games
+Categories=Game;
