@@ -1,11 +1,13 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
+import sys
+Path("work").mkdir(exist_ok=True)
 with sync_playwright() as a:
  b=a.chromium.launch(channel='chrome',args=['--enable-gpu','--ignore-gpu-blocklist'])
  p=b.new_page(viewport={'width':1152,'height':720},has_touch=True)
  p.on('pageerror',lambda e:print(e,e.stack))
  p.set_default_timeout(2500)
- p.goto(Path('LittleWorld.html').resolve().as_uri())
+ p.goto(sys.argv[1] if len(sys.argv)>1 else Path('LittleWorld.html').resolve().as_uri())
  def cap(n):
   p.wait_for_timeout(500)
   p.screenshot(path='work/'+n+'.jpg')

@@ -1,6 +1,6 @@
 import {kids} from './kids.js'
 import {connect} from './crew.js'
-const isKids=location.protocol==='file:'&&!location.search.includes('qa')&&!location.search.includes('classic')
+const isKids=(location.protocol==='file:'||location.pathname==='/play')&&!location.search.includes('qa')&&!location.search.includes('classic')
 const tablet=matchMedia('(pointer:coarse)').matches
 import * as T from 'three'
 import * as map from './map.js'
