@@ -146,7 +146,8 @@ function frame(dt,snap=false){
  aim.copy(center);eye.copy(center).add(offset())
  if(mode==='Animal'&&focus.name==='Fish')eye.y=Math.min(-.42,eye.y)
  }
- const walking=w.island?.tick(dt,eye,aim)
+ const walkMode=w.island?.tick(dt,eye,aim)
+ const walking=w.stage?.camera(dt,eye,aim)||walkMode
  if(!walking&&!['Intro','Cave','Ride','Dive','Follow'].includes(mode))eye.y=Math.max(w.height(eye.x,eye.z)+.48,eye.y)
  const k=snap||mode==='Intro'?1:1-Math.exp(-dt*(mode==='Ride'?19:6))
  camera.position.lerp(eye,k);look.lerp(aim,k)

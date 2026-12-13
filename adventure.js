@@ -1,8 +1,8 @@
 import * as T from 'three'
 const V=(...v)=>new T.Vector3(...v)
-export const swatches=['#17b1a0','#e95669','#7759ce','#3289de','#f09b21','#87c848']
+export const swatches=['#17b1a0','#e95669','#7759ce','#3289de','#f09b21','#87c848','#ff83ba','#5e4661']
 const sphere=new T.SphereGeometry(1,20,14)
-function actor(){
+export function actor(){
  const root=new T.Group(),body=new T.Group(),arms=[],feet=[]
  root.add(body)
  const ink=0x2c2531,cream=0xfff1cf
@@ -16,9 +16,9 @@ function actor(){
  function dress(style){
   if(style.join()===key)return
   key=style.join()
-  body.traverse(m=>m.material?.dispose())
+  body.traverse(m=>{m.material?.dispose();if(m.geometry!==sphere)m.geometry?.dispose()})
   body.clear();arms.length=feet.length=0
-  const [fox,hue,hat]=style,coat=fox?0xe57938:0xffcf41,color=swatches[hue]
+  const [fox,hue,hat]=style,coat=[0xffcf41,0xe57938,0xffefd8,0xae7246,0x999bac][fox],color=swatches[hue]
   ball(body,color,0,.62,0,.414,.496,.37)
   ball(body,cream,0,.58,.27,.277,.31,.14)
   ball(body,color,0,.94,0,.475,.14,.41)
@@ -26,9 +26,14 @@ function actor(){
   ball(body,color,0,.84,-.44,.24,.24,.12)
   ball(body,coat,0,1.36,0,.566,.51,.506)
   ball(body,coat,0,.52,-.48,.21,fox?.42:.18,.22).rotation.x=-.64
-  if(fox)ball(body,cream,0,.79,-.68,.165,.18,.16)
+  if(fox===1)ball(body,cream,0,.79,-.68,.165,.18,.16)
   for(const side of [-1,1]){
-   if(fox){
+   if(fox===3||fox===2){
+    const h=fox===3?.21:.51
+    ball(body,coat,side*.37,1.76,0,.21,h,.16).rotation.z=-side*.28
+    ball(body,fox===2?0xffa6b9:0xf9bf83,side*.37,1.76,.09,.13,h*.78,.1).rotation.z=-side*.28
+    ball(body,cream,side*.11,1.19,.42,.17,.14,.11)
+   }else if(fox){
     ball(body,coat,side*.396,1.728,0,.171,.355,.166).rotation.z=-side*.42
     ball(body,0xffb189,side*.402,1.78,.09,.10,.228,.105).rotation.z=-side*.42
     ball(body,cream,side*.194,1.188,.34,.286,.194,.161)
@@ -42,7 +47,28 @@ function actor(){
   }
   ball(body,fox?ink:0xf8802b,0,1.26,.514,fox?.082:.192,.075,.115)
   if(!fox)ball(body,0xff9f2a,0,1.21,.51,.148,.045,.093)
-  if(hat===1){
+  if(fox===4)for(const side of [-1,1])for(let i=0;i<3;i++){
+   ball(body,ink,side*.405,1.21+i*.045,.409,.155,.009,.011).rotation.z=side*(i-1)*.17
+  }
+  if(hat===4){
+   ball(body,0xfeb51c,0,1.79,0,.46,.175,.46)
+   for(let i=-1;i<=1;i++){
+    ball(body,0xffce3c,i*.26,1.93,.15,.093,.22,.09).rotation.z=-i*.36
+    ball(body,i===0?0xf4496a:0x00c0c0,i*.32,2.12,.15,.07,.07,.07)
+   }
+  }else if(hat===5){
+   for(const side of [-1,1]){
+    ball(body,color,side*.546,1.39,0,.14,.24,.22)
+    ball(body,cream,side*.646,1.39,0,.056,.14,.13)
+   }
+   for(let i=0;i<=22;i++)ball(body,color,.57*Math.cos(i*Math.PI/22),1.42+.53*Math.sin(i*Math.PI/22),0,.064,.066,.085)
+  }else if(hat===6){
+   for(const side of [-1,1]){
+    const hoop=new T.Mesh(new T.TorusGeometry(.155,.025,8,28),new T.MeshStandardMaterial({color:ink}))
+    hoop.position.set(side*.21,1.41,.54);body.add(hoop)
+   }
+   ball(body,ink,0,1.41,.54,.073,.021,.021)
+  }else if(hat===1){
    ball(body,color,0,1.776,0,.494,.253,.46)
    ball(body,color,0,1.758,.327,.434,.048,.355)
    ball(body,cream,0,2.024,0,.07,.05,.07)
@@ -81,13 +107,16 @@ export function adventure(w,keys,screen,visit,back,showSignal,receive){
  preview.root.position.set(9,w.height(9,18.3),18.3);w.scene.add(preview.root);pos.copy(start);w.scene.add(me.root,friend.root);friend.root.visible=false
  let waveEnd=0,lastSignal=-1,seq=0,pending=null,route=[],destination='',heading=0,first=true
  const send=[],id=Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('')
+ let profile=id
+ try{profile=localStorage.explorerId||id;localStorage.explorerId=profile}catch{}
+ state.view=0
  state.action=(name,i=0)=>{if(online&&send.length<12)send.push([name,i,state.rounds[name]||0])}
  state.emote=name=>{waveEnd=clock()+1.8;showSignal(name,false);state.action(name)}
  async function sync(){
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),2400)
   try{
    pending??={seq:++seq,actions:send.splice(0,12)}
-   const r=await fetch('/island',{method:'POST',headers:{'Content-Type':'application/json'},signal:ctrl.signal,body:JSON.stringify({id,style:state.style,place:screen(),pos:[pos.x,pos.z,heading],...pending})})
+   const r=await fetch('/island',{method:'POST',headers:{'Content-Type':'application/json'},signal:ctrl.signal,body:JSON.stringify({id,profile,style:state.style,place:screen(),pos:[pos.x,pos.z,heading],...pending})})
    if(!r.ok)throw Error()
    let d=await r.json();pending=null;state.full=!!d.full
    if(d.full)throw Error()
@@ -97,14 +126,28 @@ export function adventure(w,keys,screen,visit,back,showSignal,receive){
    if(d.peer&&d.peer.stamp!==lastSignal&&d.peer.seen-d.peer.stamp<2){
     lastSignal=d.peer.stamp;showSignal(d.peer.signal,true)
    }
+   state.paused=d.settings?.paused
+   if(d.settings){w.goal=d.settings.hour;w.weather=d.settings.weather}
    receive(d)
   }catch{state.connected=false;state.peer=null}
   finally{clearTimeout(timer);setTimeout(sync,state.connected?95:1100)}
  }
  if(online)setTimeout(sync,0)
+ // Clearance includes the body radius and the railings of the trestle.
+ function railGap(x,z){return Math.abs(Math.hypot(x/24,(z+2)/16)-1)*18}
+ function carAt(x,z,padding=0){
+  if(w.height(x,z)>5.9)return false
+  return w.cars.some(car=>{
+   const a=car.rotation.y,dx=x-car.position.x,dz=z-car.position.z
+   const along=dx*Math.sin(a)+dz*Math.cos(a)
+   return Math.abs(dx*Math.cos(a)-dz*Math.sin(a))<1.19&&along> -2.04&&along<2.12+padding
+  })
+ }
  function allowed(x,z){
+  if(x>-13.75&&x<3.75&&z>8.75&&z<15.25&&railGap(x,z)<2.25)return false
+  if(Math.abs(x-w.river(8))<3.14&&Math.abs(z-8)>.54&&Math.abs(z-8)<1.32)return false
   return w.height(x,z)>.28&&w.height(x,z)<8&&Math.hypot(x+5,z+6)>7.1&&
-   !(z>0&&Math.abs(x-w.river(z))<1.93&&Math.abs(z-8)>.86)&&
+   !(z>0&&Math.abs(x-w.river(z))<2.16&&Math.abs(z-8)>.54)&&
    !blocked.some(([a,b,r])=>Math.hypot(a-x,b-z)<r)
  }
  // One low footbridge for walkers crossing between the meadow and village.
@@ -113,6 +156,15 @@ export function adventure(w,keys,screen,visit,back,showSignal,receive){
   const x=w.river(8)+i*.41
   let plank=new T.Mesh(new T.BoxGeometry(.397,.2,1.96),new T.MeshStandardMaterial({color:i%2?0xb97c48:0xcd9159}))
   plank.position.set(x,2.92,8);plank.receiveShadow=true;bridge.add(plank)
+ }
+ for(const side of [-1,1]){
+  const wood=new T.MeshStandardMaterial({color:0x98522d})
+  for(let i=-3;i<=3;i++){
+   const pole=new T.Mesh(new T.BoxGeometry(.14,.92,.14),wood)
+   pole.position.set(w.river(8)+i*.95,3.4,8+side*.91);bridge.add(pole)
+  }
+  const rail=new T.Mesh(new T.BoxGeometry(5.92,.13,.135),wood)
+  rail.position.set(w.river(8),3.8,8+side*.91);bridge.add(rail)
  }
  w.scene.add(bridge)
  if(online){
@@ -138,7 +190,13 @@ export function adventure(w,keys,screen,visit,back,showSignal,receive){
   }
   w.scene.add(balloon,basket)
  }
- function floor(x,z){return Math.abs(x-w.river(8))<3.1&&Math.abs(z-8)<1?3.02:w.height(x,z)}
+ function floor(x,z){
+  if(Math.abs(x-w.river(8))<3.1&&Math.abs(z-8)<1)return 3.02
+  const h=w.height(x,z)
+  return h+Math.max(0,3.42-h)*T.MathUtils.clamp((1.62-railGap(x,z))/.88,0,1)
+ }
+ state.allowed=allowed;state.carAt=carAt
+ let safe=start.clone()
  // Breadth-first search on half-metre cells. Rebuild only on a new tap.
  const cost=new Uint8Array(145*145),index=(x,z)=>Math.round(x*2)+72+145*(Math.round(z*2)+72)
  const point=k=>[k%145*.5-36,Math.floor(k/145)*.5-36]
@@ -151,7 +209,15 @@ export function adventure(w,keys,screen,visit,back,showSignal,receive){
    if(dist<best){best=dist;end=k;if(dist<.14)break}
    for(const offset of [-1,1,145,-145,144,-144,146,-146]){
     const n=k+offset
-    if(cost[n]&&parent[n]===-1){parent[n]=k;q.push(n)}
+    if(Math.abs(offset)>1&&Math.abs(offset)!==145){
+     const step=offset>0?145:-145
+     if(!cost[k+step]||!cost[n-step])continue
+    }
+    if(cost[n]&&parent[n]===-1){
+     const [nx,nz]=point(n)
+     if(!allowed((a+nx)/2,(b+nz)/2)||!allowed((3*a+nx)/4,(3*b+nz)/4)||!allowed((a+3*nx)/4,(b+3*nz)/4))continue
+     parent[n]=k;q.push(n)
+    }
    }
   }
   route=[];destination=best<2?name:''
@@ -194,7 +260,13 @@ export function adventure(w,keys,screen,visit,back,showSignal,receive){
   }
   friend.root.visible=!!peer&&me.root.visible&&!editing
   let moving=false
-  if(playing){
+  if(playing&&!state.paused){
+   if(carAt(pos.x,pos.z)){
+    const target=state.goal,place=destination
+    pos.copy(safe)
+    if(target)walk(...target,place)
+   }
+   if(railGap(pos.x,pos.z)>1.8&&!carAt(pos.x,pos.z,2))safe.copy(pos)
    const held=(a,b)=>Number(!!(keys[a]||keys[b]))
    let dx=held('d','arrowright')-held('a','arrowleft'),dz=held('s','arrowdown')-held('w','arrowup')
    if(dx||dz)state.cancel()
@@ -204,11 +276,22 @@ export function adventure(w,keys,screen,visit,back,showSignal,receive){
    const len=Math.hypot(dx,dz),dist=Math.min(len,dt*5.1)
    if(len>.001){
     const x=pos.x+dx*dist/len,z=pos.z+dz*dist/len
-    if(route.length||allowed(x,pos.z))pos.x=x
-    if(route.length||allowed(pos.x,z))pos.z=z
-    heading=Math.atan2(dx,dz);moving=true
+    const clear=(a,b)=>allowed(a,b)&&!carAt(a,b,1.6)
+    const old=pos.clone()
+    if(clear(x,z)){pos.x=x;pos.z=z}
+    else if(route.length&&!allowed(x,z)){
+     if(clear(x,pos.z))pos.x=x
+     if(clear(pos.x,z))pos.z=z
+    }
+    else if(!route.length){
+     if(clear(x,pos.z))pos.x=x
+     if(clear(pos.x,z))pos.z=z
+    }
+    heading=Math.atan2(dx,dz);moving=pos.distanceTo(old)>.001
    }
-   if(route.length&&len<=dist+.001)route.pop()
+   if(route.length&&Math.hypot(route.at(-1)[0]-pos.x,route.at(-1)[1]-pos.z)<.002){
+    const [x,z]=route.pop();pos.x=x;pos.z=z
+   }
    if(!route.length){
     const target=destination;state.cancel()
     if(target)visit(target)
@@ -227,7 +310,11 @@ export function adventure(w,keys,screen,visit,back,showSignal,receive){
    eye.copy(preview.root.position).add(V(0,1.6,portrait?6:4.1))
    aim.copy(preview.root.position).add(portrait?V(0,-.2,0):V(1.06,1,0))
   }
-  if(playing){eye.copy(pos).add(V(0,8.9,10.4));aim.copy(pos).add(V(0,.75,-.65))}
+  if(playing){
+   const [h,d]=[[8.9,10.4],[4.4,6.2],[17,5.2],[13,17]][state.view]
+   eye.copy(pos).add(V(0,h,d));aim.copy(pos).add(V(0,.85,-.65))
+   eye.y=Math.max(eye.y,w.height(eye.x,eye.z)+.8)
+  }
   if(wide){eye.set(0,63,34);aim.set(0,2,3)}
   return editing||playing||wide
  }

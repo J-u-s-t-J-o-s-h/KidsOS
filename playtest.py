@@ -1,6 +1,7 @@
 """Serve only the DabbleDuck playtest on explicitly selected private IPv4 networks."""
 import argparse
-from island import exchange
+from island import exchange, load
+from parents import Admin
 import ipaddress
 import json
 import hashlib
@@ -72,6 +73,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("interfaces",nargs="+",help="Local IPv4 address/prefix for each play network")
     parser.add_argument("--port",type=int,default=8787)
+    parser.add_argument("--saves",type=Path,default=Path(__file__).with_name("family-saves"))
     args = parser.parse_args()
     servers = []
     allowed = [ipaddress.ip_network(n) for n in ("10.0.0.0/8","172.16.0.0/12","192.168.0.0/16","127.0.0.0/8")]
@@ -84,6 +86,10 @@ if __name__ == "__main__":
         server.server_bind()
         server.server_activate()
         servers.append(server)
+    admin = ThreadingHTTPServer(("127.0.0.1", args.port+1), Admin)
+    load(args.saves)
+    threading.Thread(target=admin.serve_forever,daemon=True).start()
+    print(f"Host controls http://127.0.0.1:{args.port+1}/",flush=True)
     for server in servers[1:]:
         threading.Thread(target=server.serve_forever,daemon=True).start()
     servers[0].serve_forever()

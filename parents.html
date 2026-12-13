@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DabbleDuck | Family controls</title>
+<style>
+body{margin:6vh auto;padding:0 5vw;max-width:960px;background:#f5f4e9;color:#143e40;font:16px system-ui}header,section{padding:24px;border-radius:24px;background:white;margin:16px 0}
+header{background:#0c5556;color:white}h1,h2{margin:6px 0 14px}p{line-height:1.6}small{letter-spacing:.12em;font-weight:700}
+button,a{display:inline-block;color:#164743;background:#def1ee;font:inherit;font-weight:600;border:0;border-radius:14px;padding:11px 16px;margin:4px;cursor:pointer;text-decoration:none}
+button:hover,a:hover,[aria-pressed=true]{background:#ffd377}label{display:inline-block;width:90px}
+article{padding:15px 0;border-top:1px solid #dae9e9;line-height:2}b{margin-right:15px}span{color:#447573}#pause{background:#ffda85}#error{color:#a32825}
+</style>
+<header><small>DABBLeDUCK &nbsp; / &nbsp; HOST ONLY</small><h1>Family controls</h1><p id="health"></p><button id="pause">Pause play</button><a download="DabbleDuck-save.json" href="/backup">Download save</a></header>
+<div id="error" role="alert"></div>
+<section><h2>Island</h2><div id="controls"></div></section>
+<section><h2>Explorers</h2><p>Scores belong to each browser. Players in the same activity share credit.</p><div id="rows"></div></section>
+<p>World progress and scores save automatically. Artwork and outfit choices stay in the original browser. The pause screen applies to connected game tabs. This dashboard is available to anyone using this computer.</p>
+<script>
+const $=s=>document.querySelector(s)
+async function set(key,value){
+ const r=await fetch('/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify([key,value])})
+ if(!r.ok)$('#error').textContent='Could not change setting.'
+ else refresh()
+}
+for(const [k,label,opts] of [['hour','Light',['Morning','Noon','Sunset','Night']],['weather','Weather',['Clear','Cloudy','Rain','Fog']]]){
+ const row=document.createElement('div')
+ row.innerHTML='<label>'+label+'</label>'
+ opts.forEach((v,i)=>{
+  const b=document.createElement('button'),n=k==='hour'?[8,12,17,21][i]:i
+  b.textContent=v;b.dataset.key=k;b.dataset.value=n;b.onclick=()=>set(k,n);row.append(b)
+ })
+ $('#controls').append(row)
+}
+async function refresh(){
+ try{
+ const d=await (await fetch('/state')).json()
+ $('#error').textContent=''
+ $('#health').textContent=(d.settings.paused?'Paused':'Running')+'  /  '+d.rows.filter(r=>r.place!=='offline').length+' online  /  '+Math.floor(d.uptime/60)+' minutes up'
+ $('#pause').textContent=d.settings.paused?'Resume play':'Pause play'
+ $('#pause').onclick=()=>set('paused',!d.settings.paused)
+ for(const b of document.querySelectorAll('[data-key]'))b.setAttribute('aria-pressed',d.settings[b.dataset.key]===Number(b.dataset.value))
+ $('#rows').replaceChildren()
+ for(const r of d.rows){
+ const a=document.createElement('article'),b=document.createElement('b'),s=document.createElement('span')
+ b.textContent='Explorer '+r.number+' · '+['Duck','Fox','Bunny','Bear','Cat'][r.style[0]]+' · '+r.place
+ s.textContent=['Rescues','Picnics','Pairs','Flowers','Feedings'].map((n,i)=>n+' '+(r.scores[['sky','picnic','pairs','garden','pond'][i]]||0)).join('   /   ')
+ a.append(b,document.createElement('br'),s);$('#rows').append(a)
+ }
+ if(!d.rows.length)$('#rows').textContent='Waiting for the first explorer.'
+ }catch{$('#error').textContent='Server unavailable. Retrying…'}
+}
+refresh();setInterval(refresh,3000)
+</script></html>

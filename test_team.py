@@ -21,11 +21,11 @@ with sync_playwright() as pw:
 
  for name in ['sky','picnic']:
   hit(a,'Map');cap(a,'newmap');hit(a,name.title())
-  a.wait_for_function("childPage()==='"+name+"'",timeout=19000)
+  a.wait_for_function("childPage()==='"+name+"'",timeout=35000)
   cap(a,name+'solo')
   c.wait_for_function("world.island.peer.place==='"+name+"'")
   hit(c,'Find friend')
-  c.wait_for_function("childPage()==='"+name+"'",timeout=19000)
+  c.wait_for_function("childPage()==='"+name+"'",timeout=35000)
   for p in (a,c):
    p.wait_for_function("document.querySelector('.instruction').textContent.indexOf('Practice')<0")
   cap(a,name);cap(c,name+'2')

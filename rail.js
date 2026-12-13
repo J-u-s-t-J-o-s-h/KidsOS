@@ -170,7 +170,7 @@ export function rail(w) {
     }
     finish();
   }
-  w.train=train[0];w.trainDir=new V();
+  w.cars=train;w.train=train[0];w.trainDir=new V();
   // Steam puffs travel with the breeze after emission. Fade near tunnel walls.
   const cloud=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),
     new T.MeshStandardMaterial({color:0xfff9ee,transparent:true,opacity:.52,depthWrite:false}),20);

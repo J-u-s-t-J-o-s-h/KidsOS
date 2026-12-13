@@ -1,11 +1,16 @@
+import {activities} from './activities.js'
+import {companions} from './toys.js'
 import {adventure,stops,swatches} from './adventure.js'
 import * as T from 'three'
 import {teamGame} from './team.js'
 import clips from './clips.json'
 import './kids.css'
+const explorers=['duck','fox','bunny','bear','cat']
+const portraits=['🐥','🦊','🐰','🐻','🐱']
 const animals=['fish','turtle','crab','whale']
 const paints=['#ff714e','#ffbd27','#65c94d','#15bca9','#3c99ed','#995eda','#ff84af','#443748','#fffdf6']
 function art(name,colors){
+ if(explorers.indexOf(name)>1)return '<span class="animalIcon">'+portraits[explorers.indexOf(name)]+'</span>'
  let i=0
  const shape=(d,c)=>'<path data-i="'+i+'" fill="'+((colors||[])[i++]||c)+'" d="'+d+'"/>'
  // Give every painted region a stable index, including uncolored thumbnails.
@@ -37,7 +42,7 @@ export function kids({w,select,whistle,keys,icons}){
  function icon(n){return '<svg viewBox="0 0 24 24"><path d="'+icons[n]+'"/></svg>'}
  function tile(p,name,graphic,fn){return btn(p,name,graphic+'<b>'+name+'</b>',fn,'tile')}
  function show(s,mode='Home'){
-  screen=s;stepUI=()=>{};markers=[];peerButton=null;select(mode);ui.replaceChildren();ui.dataset.page=s
+  w.stage?.reset();screen=s;stepUI=()=>{};markers=[];peerButton=null;select(mode);ui.replaceChildren();ui.dataset.page=s
   for(let k of Object.keys(keys))keys[k]=false
   if(!['map','atlas','closet'].includes(s))btn(ui,'Home',icon('Back')+'Island',()=>showMap(),'home')
   const sound=btn(ui,'Sound',muted?'🔇':'🔊',()=>{muted=!muted;sound.textContent=muted?'🔇':'🔊';if(w.audible&&muted)w.audio();say(s==='map'?'home':s)},'sound')
@@ -58,7 +63,11 @@ export function kids({w,select,whistle,keys,icons}){
   }
   place()
  }
+ const pause=document.createElement('div');pause.id='familyPause';pause.hidden=true;pause.textContent='🌙  Break time';document.body.append(pause)
  function receive(d){
+  pause.hidden=!d.settings?.paused
+  ui.inert=!pause.hidden
+  if(island.paused)return
   const garden=d.rounds.garden+'-'+d.games.garden.join()
   if(garden!==lastGarden){blooms.clear();d.games.garden.forEach(grow);lastGarden=garden}
   const pond=d.rounds.pond+'-'+d.games.pond.join()
@@ -67,28 +76,29 @@ export function kids({w,select,whistle,keys,icons}){
  }
  function closet(){
   show('closet')
+  release(book)
   const card=panel('Make your explorer'),row=node('div',card,'row')
-  for(let [i,n] of ['duck','fox'].entries())btn(row,n==='duck'?'Duck':'Fox',art(n),()=>{profile=n;loadStyle();closet()},'animalChoice'+(profile===n?' picked':''))
+  for(let [i,n] of explorers.entries())btn(row,n[0].toUpperCase()+n.slice(1),art(n),()=>{profile=n;loadStyle();closet()},'animalChoice'+(profile===n?' picked':''))
   const colors=node('div',card,'row choices')
   swatches.forEach((col,i)=>{
    const b=btn(colors,'Color '+(i+1),'',()=>{island.style[1]=i;keep();closet()},'choice'+(i===island.style[1]?' picked':''))
    b.style.background=col
   })
   const hats=node('div',card,'row choices')
-  ;['×','🧢','🎀','❄️'].forEach((pic,i)=>btn(hats,['No hat','Cap','Bow','Beanie'][i],pic,()=>{island.style[2]=i;keep();closet()},'hat'+(i===island.style[2]?' picked':'')))
+  ;['×','🧢','🎀','❄','👑','🎧','👓'].forEach((pic,i)=>btn(hats,['No hat','Cap','Bow','Beanie','Crown','Headphones','Glasses'][i],pic,()=>{island.style[2]=i;keep();closet()},'hat'+(i===island.style[2]?' picked':'')))
   btn(card,'Play','Play  ▶',()=>{keep();showMap();say('home')},'play')
  }
- function keep(){try{localStorage.setItem('outfit1-'+profile,JSON.stringify(island.style))}catch{}}
+ function keep(){try{localStorage.lastExplorer=profile;localStorage.setItem('outfit1-'+profile,JSON.stringify(island.style))}catch{}}
  function loadStyle(){
   draft=local[profile+'draft']||{};book=local[profile]||[]
-  island.style=profile==='duck'?[0,0,1]:[1,2,2]
+  const animal=explorers.indexOf(profile);island.style=[animal,[0,2,6,4,3][animal],animal===0?1:2]
   try{
    book=JSON.parse(localStorage.getItem('dd1-'+profile)||'null')||book
    const old=JSON.parse(localStorage.getItem('outfit1-'+profile))
    if(old?.length===3&&swatches[old[1]])island.style=old
   }catch{}
  }
- function profiles(){profile='duck';loadStyle();closet()}
+ function profiles(){profile='duck';try{if(explorers.includes(localStorage.lastExplorer))profile=localStorage.lastExplorer}catch{}loadStyle();closet()}
  function project(el,v,lift){
   const p=v.clone();p.y+=lift;p.project(w.camera)
   el.style.left=(p.x+1)*50+'%';el.style.top=(1-p.y)*50+'%'
@@ -97,7 +107,7 @@ export function kids({w,select,whistle,keys,icons}){
  function visit(s){
   if(s==='sky'||s==='picnic'){
    show(s)
-   stepUI=teamGame({ui,s,island,say,art,btn,node})
+   stepUI=teamGame({ui,s,island,say,art,btn,node,w})
    if(island.data)stepUI(island.data)
   }
   else if(s==='match')match()
@@ -115,7 +125,17 @@ export function kids({w,select,whistle,keys,icons}){
    let el=btn(ui,label,'<span>'+pic+'</span><b>'+label+'</b>',()=>{if(wide)showMap();island.go(name)},'pin')
    markers.push({el,v:new T.Vector3(x,w.height(x,z),z),name})
   }
+  if(wide&&island.data?.stats){
+   const scores=island.data.stats.scores
+   const shelf=node('div',ui,'medals')
+   for(const [game,key] of [['sky','sky'],['picnic','picnic'],['match','pairs'],['garden','garden'],['pond','pond']]){
+    const token=node('span',shelf,'')
+    token.textContent=stops[game][0]+' '+(scores[key]||0)
+    token.title=stops[game][1]
+   }
+  }
   if(!wide){
+   btn(ui,'Camera','📷 '+(island.view+1),e=>{island.view=(island.view+1)%4;e.currentTarget.textContent='📷 '+(island.view+1)},'viewChoice')
    const social=node('div',ui,'social')
    btn(social,'Wave','👋',()=>island.emote('wave'))
    btn(social,'Heart','💗',()=>island.emote('heart'))
@@ -129,15 +149,16 @@ export function kids({w,select,whistle,keys,icons}){
   if(island.online)peerButton=btn(ui,'Find friend','…',()=>{if(island.peer){if(wide)showMap();island.go('friend')}},'friend')
  }
  function hud(){
+  w.hudStage?.()
   if(screen!=='map'&&screen!=='atlas')return
   const wide=screen==='atlas'
   for(let {v,el} of markers){
-   project(el,v,wide?1.2:1.7)
+   project(el,v,wide?1.2:v.distanceTo(island.pos)<2?2.9:1.7)
    if(!wide&&v.distanceTo(island.pos)>10)el.hidden=true
   }
   if(peerButton){
    const peer=island.peer
-   const label=peer?(peer.style[0]?'🦊':'🐥')+'  '+(stops[peer.place]?'→ '+stops[peer.place][0]:'2 / 2'):island.full?'Full':island.connected?'1 / 2':'…'
+   const label=peer?portraits[peer.style[0]]+'  '+(stops[peer.place]?'→ '+stops[peer.place][0]:'2 / 2'):island.full?'Full':island.connected?'1 / 2':'…'
    peerButton.classList.toggle('invite',peer?.place==='sky'||peer?.place==='picnic')
    if(peerButton.textContent!==label)peerButton.textContent=label
   }
@@ -164,7 +185,9 @@ export function kids({w,select,whistle,keys,icons}){
   const cards=[];let again,last=''
   for(let i=0;i<6;i++)cards.push(btn(row,'Card '+(i+1),'?',()=>island.action('match',i),'tile'))
   stepUI=d=>{
-   const hits=d.games.match,signature=hits.join()+':'+d.miss
+   const hits=d.games.match
+   w.stage.game('match',{deck:d.deck,hits})
+   const signature=hits.join()+':'+d.miss
    if(signature===last)return
    last=signature
    cards.forEach((b,i)=>{
@@ -214,7 +237,9 @@ export function kids({w,select,whistle,keys,icons}){
    tile(row,'Ride','🚂',()=>select('Ride'));tile(row,'Whistle','🎺',()=>{if(!muted)whistle();island.action('whistle')})
    tile(row,'Watch','👀',()=>select('Follow'));return
   }
-  if(island.online&&!island.full)return shared(s,row)
+  if(island.online&&!island.full){
+   shared(s,row);w.stage.plots(ui,s==='pond');return
+  }
   const pond=s==='pond';if(!pond)blooms.clear()
   let total=0
   for(let j=0;j<3;j++){
@@ -229,10 +254,11 @@ export function kids({w,select,whistle,keys,icons}){
     if(total===3)tile(row,'Again','↻',()=>outing(s))
    })
   }
+  w.stage.plots(ui,pond)
  }
  function ocean(){
   show('ocean','Dive');say('ocean')
-  let row=node('div',panel('Ocean Explorer'),'row')
+  let row=ui
   for(let [i,n] of animals.entries())tile(row,['Fish','Turtle','Crab','Whale'][i],art(n),()=>paint(n))
  }
  function paint(n,copy){
@@ -250,8 +276,9 @@ export function kids({w,select,whistle,keys,icons}){
    canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){ctx.lineTo(...dot(e));ctx.stroke()}}
    canvas.onlostpointercapture=()=>draft[n]=canvas.toDataURL()
   }else{
+   box.classList.add('studio');w.stage.preview(n,values)
    sheet.innerHTML=art(n,values)
-   sheet.onclick=e=>{let p=e.target;if(p.hasAttribute('data-i')){values[p.dataset.i]=paints[chosen];p.setAttribute('fill',paints[chosen])}}
+   sheet.onclick=e=>{let p=e.target;if(p.hasAttribute('data-i')){values[p.dataset.i]=paints[chosen];p.setAttribute('fill',paints[chosen]);w.stage.preview(n,values)}}
   }
   paints.forEach((c,i)=>{const b=btn(row,['Red','Yellow','Green','Teal','Blue','Purple','Pink','Ink','White'][i],'',()=>{chosen=i;for(let el of row.children)el.classList.toggle('active',el===b)},'swatch');b.style.background=c;if(!i)b.classList.add('active')})
   const tools=node('div',box,'row actions')
@@ -260,12 +287,13 @@ export function kids({w,select,whistle,keys,icons}){
   btn(tools,'Save','✓ Save',()=>{
    book=[{n,v:canvas?canvas.toDataURL():values.slice()},...book].slice(0,20);local[profile]=book
    try{localStorage.setItem('dd1-'+profile,JSON.stringify(book))}catch{}
-   gallery();say('saved')
+   release(book);gallery();say('saved')
   },'save')
  }
  function gallery(){
   show('gallery');say('gallery')
   const box=panel('My gallery'),rail=node('div',box,'row rail')
+  if(book.length)btn(box,'Explore with pets','▶ Explore',()=>showMap(),'save')
   if(!book.length){tile(rail,'Draw','🎨',()=>paint('draw'));tile(rail,'Ocean',art('whale'),ocean)}
   for(let [j,{n,v}] of book.entries()){
    const el=btn(rail,'Picture '+(j+1),'',()=>paint(n,v),'tile')
@@ -274,29 +302,37 @@ export function kids({w,select,whistle,keys,icons}){
  }
  function match(){
   show('match');say('match')
-  const box=panel('Find a pair'),row=node('div',box,'pairs')
+  const box=ui,row=ui;node('div',ui,'title3d').textContent='Find a pair'
   if(island.online&&!island.full)return together(box,row)
   let deck=animals.slice(0,3);deck=deck.concat(deck)
   for(let i=5;i;i--){let j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
   let first=null,lock=false,count=0
+  const board={deck:deck.map(n=>animals.indexOf(n)),hits:[]};w.stage.game('match',board)
   for(let [i,n] of deck.entries()){
    let b=btn(row,'Card '+(i+1),'?',()=>{
     if(lock||b===first?.b)return
-    b.innerHTML=art(n);say(n)
+    board.hits.push(i);b.innerHTML=art(n);say(n)
     if(!first){first={n,b};return}
     if(n===first.n){for(let m of [b,first.b]){m.disabled=true;m.classList.add('won')}first=null
      if(++count===3){say('yay');btn(box,'Again','↻ Again',match,'save')}
-    }else{lock=true;setTimeout(()=>{b.textContent=first.b.textContent='?';first=null;lock=false},1300)}
+    }else{lock=true;setTimeout(()=>{board.hits.splice(-2);b.textContent=first.b.textContent='?';first=null;lock=false},1300)}
    },'tile')
   }
  }
  window.addEventListener('keydown',e=>{
   e.stopImmediatePropagation()
+  if(island.paused)return
   const k=e.key.toLowerCase()
   if(k==='escape'){showMap();return}
+  if(screen==='sky'&&k.startsWith('arrow')){
+   const button=ui.querySelector('[aria-label="'+e.key.slice(5)+'"]')
+   if(button&&!e.repeat)button.click()
+   e.preventDefault()
+  }
   if(screen==='map'&&['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){keys[k]=true;e.preventDefault()}
  },true)
  island=w.island=adventure(w,keys,page,visit,showMap,signal,receive)
+ const release=companions(w,page);activities(w,page)
  w.hud=hud
  w.auto=false;w.cycle=false;w.hour=10;profiles()
  return page

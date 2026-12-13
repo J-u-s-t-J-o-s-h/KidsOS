@@ -2,6 +2,7 @@
 import json
 from teamwork import teams, play
 import random
+from pathlib import Path
 import re
 import time
 from threading import Lock
@@ -17,15 +18,66 @@ miss_until = 0
 places = {*teams, "atlas", "map", "garden", "pond", "match", "train", "ocean", "draw", "gallery", "paint", "closet", "profiles"}
 
 
+settings = dict(paused=False, weather=0, hour=10)
+profiles = {}
+savefile = None
+last_save = None
+
+
+def snapshot():
+    # A mismatched pair is only a transient animation.
+    boards = {**games, "match": games["match"][:-2] if miss_until else games["match"]}
+    return dict(version=1, games=boards, deck=deck, rounds=rounds, teams=teams,
+                profiles=profiles, settings=settings)
+
+
+def save():
+    global last_save
+    if not savefile:
+        return
+    raw = json.dumps(snapshot())
+    if raw != last_save:
+        tmp = savefile.with_suffix(".tmp")
+        tmp.write_text(raw)
+        tmp.replace(savefile)
+        last_save = raw
+
+
+def load(folder):
+    global savefile, last_save
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    savefile = folder / "island.json"
+    last_save = None
+    if savefile.exists():
+        obj = json.loads(savefile.read_text())
+        if obj["version"] != 1:
+            raise ValueError("Unknown save version")
+        for name, target in [("games",games),("rounds",rounds),("teams",teams),
+                             ("settings",settings),("profiles",profiles)]:
+            target.update(obj[name])
+        deck[:] = obj["deck"]
+    save()
+
+
+def reward(place, stat):
+    for key in {p["profile"] for p in players.values() if p["place"] == place}:
+        scores = profiles[key]["scores"]
+        scores[stat] = scores.get(stat, 0) + 1
+
+
 def update(d):
     global miss_until
     uid, pos, style, place = (d[k] for k in ("id", "pos", "style", "place"))
+    profile = d.get("profile", uid)
+    if not isinstance(profile, str) or not re.fullmatch("[a-f0-9]{24}",profile):
+        raise ValueError
     seq, actions = d["seq"], d["actions"]
     if not (isinstance(uid, str) and re.fullmatch("[a-f0-9]{24}", uid)
             and isinstance(pos, list) and len(pos) == 3
             and all(type(v) in (int, float) and abs(v) <= 50 for v in pos)
             and isinstance(style, list) and len(style) == 3
-            and all(type(v) is int and 0 <= v < lim for v, lim in zip(style, (2, 6, 4)))
+            and all(type(v) is int and 0 <= v < lim for v, lim in zip(style, (5, 8, 7)))
             and place in places and type(seq) is int and 0 <= seq < 2**40
             and isinstance(actions, list) and len(actions) <= 12
             and all(isinstance(a,list) and len(a)==3 and a[0] in (*games,*teams,'wave','heart','whistle')
@@ -40,14 +92,19 @@ def update(d):
             return {"full":True}
         players[uid] = dict(seq=-1, signal="", stamp=-10, slot=min({0,1}-{p['slot'] for p in players.values()}))
     me = players[uid]
-    me.update(pos=pos, style=style, place=place, seen=now)
+    if profile not in profiles and len(profiles)>=128:
+        return {"full":True}
+    record = profiles.setdefault(profile, dict(number=len(profiles)+1, scores={},style=style))
+    if place != "closet":
+        record["style"] = style
+    me.update(profile=profile, pos=pos, style=style, place=place, seen=now)
     cards = games["match"]
     if miss_until and now >= miss_until:
         del cards[-2:]
         miss_until = 0
     if seq > me["seq"]:
         me["seq"] = seq
-        for name,i,r in actions:
+        for name,i,r in ([] if settings["paused"] else actions):
             if name in ("wave","heart","whistle"):
                 me.update(signal=name,stamp=now)
                 continue
@@ -55,7 +112,10 @@ def update(d):
                 continue
             if name in teams:
                 paired = any(k != uid and p["place"] == name for k, p in players.items())
+                before = teams[name]["score"]
                 play(name, i, me["slot"], paired, rounds)
+                if teams[name]["score"] > before:
+                    reward(name,name)
                 continue
             hits = games[name]
             size = 6 if name=="match" else 3
@@ -71,10 +131,16 @@ def update(d):
                     cards.append(i)
                     if len(cards)%2==0 and deck[cards[-1]]!=deck[cards[-2]]:
                         miss_until=now+1.55
+                    elif len(cards)%2==0:
+                        reward(name,"pairs")
                 else:
                     hits.append(i)
+                    reward(name,name)
     peer = next((p for k,p in players.items() if k!=uid and p["place"] not in ("profiles","closet")),None)
-    return dict(time=now-start, slot=me["slot"], peer=peer, teams=teams, games=games, rounds=rounds, deck=deck, miss=bool(miss_until))
+    save()
+    if peer:
+        peer = {k:v for k,v in peer.items() if k!="profile"}
+    return dict(settings=settings, stats=record, time=now-start, slot=me["slot"], peer=peer, teams=teams, games=games, rounds=rounds, deck=deck, miss=bool(miss_until))
 
 
 def exchange(raw):

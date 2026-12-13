@@ -1,0 +1,64 @@
+"""Exercise a real restart with temporary family data and loopback listeners."""
+import json
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+
+def req(port, path, payload=None, origin=None):
+    host = 'http://127.0.0.1:%d' % port
+    data = json.dumps(payload).encode() if payload is not None else None
+    request = urllib.request.Request(host+path, data=data,
+        headers={'Content-Type':'application/json','Origin':origin or host})
+    with urllib.request.urlopen(request, timeout=3) as r:
+        return json.load(r)
+
+
+def launch(folder):
+    p = subprocess.Popen([sys.executable,'playtest.py','127.0.0.1/8',
+                          '--port','18731','--saves',folder])
+    for _ in range(70):
+        assert p.poll() is None
+        try:
+            req(18731,'/health')
+            return p
+        except OSError:
+            time.sleep(.15)
+    p.terminate()
+    raise RuntimeError('No server')
+
+
+with tempfile.TemporaryDirectory() as root:
+    for boot in range(2):
+        server = launch(root)
+        try:
+            def act(seq, actions):
+                return req(18731,'/island',dict(id='a'*24,profile='b'*24,
+                    place='garden',style=[4,7,6],pos=[1,2,3],actions=actions,seq=seq))
+            if not boot:
+                a = act(1,[['garden',0,0]])
+                assert a['stats']['scores']=={'garden':1}
+                req(18732,'/control',['paused',True])
+                req(18732,'/control',['weather',2])
+                assert act(2,[['garden',1,0]])['games']['garden']==[0]
+                for port,path,data in [(18731,'/state',None),(18732,'/control',['paused',False])]:
+                    try:
+                        req(port,path,data,'http://other.invalid')
+                        raise AssertionError()
+                    except urllib.error.HTTPError as e:
+                        assert e.code in (403,404)
+                saved = req(18732,'/backup')
+            else:
+                assert saved == req(18732,'/backup')
+                assert req(18732,'/state')['settings']['paused']
+                req(18732,'/control',['paused',False])
+                b=act(1,[['garden',1,0]])
+                assert b['games']['garden']==[0,1] and b['stats']['scores']['garden']==2
+        finally:
+            server.terminate()
+            server.wait()
+print('PASS restart, progress, scores, pause, access, backup')

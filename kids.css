@@ -62,3 +62,15 @@ body.child>nav, body.child>aside,body.child>#skip,body.child>#touch,body.child>#
 #kids .bubble{pointer-events:none;position:absolute;translate:-50% -100%;font-size:6vmin;background:white;padding:5px 10px;border-radius:30px;animation:hello 1.9s both}
 @keyframes hello{0%{scale:.1}20%{scale:1.15}80%{opacity:1}100%{opacity:0;transform:translateY(-40px)}}
 @media(max-aspect-ratio:1/1){#kids[data-page=closet] .panel{width:86vw;left:50%;top:72%}#kids .friend{right:84px;font-size:16px}#kids .atlas{left:84px}#kids .profile{width:58px;height:54px}}
+#kids .animalChoice{width:min(6.3vw,10vmin);height:9vmin;border-radius:2.5vmin}
+#kids .animalIcon{font-size:5vmin}
+#kids .hat{width:min(4.4vw,6.2vmin);height:6.2vmin}
+#kids .choice{width:min(3.6vw,4.8vmin);height:min(3.6vw,4.8vmin)}
+#kids .viewChoice{position:absolute;top:3vh;left:183px;font-size:21px;padding:11px}
+#familyPause:not([hidden]){position:fixed;inset:0;background:#112e4ef7;color:#fff2c6;font:bold 8vmin system-ui;display:grid;place-items:center;z-index:999}
+@media(max-aspect-ratio:1/1){#kids .animalChoice{width:11vw}#kids .choice{width:7vw;height:7vw}#kids .hat{width:8vw}#kids .viewChoice{left:2vw;top:14vh}}
+@media(min-aspect-ratio:5/4){#kids .panel.studio{left:35%}#kids .studio .sheet{width:min(53vw,79vh)}#kids .studio .swatch{width:min(4vw,6vh);height:min(4vw,6vh)}}
+#kids[data-page=gallery] .rail{max-height:25vh;flex-wrap:nowrap;justify-content:flex-start}
+#kids[data-page=gallery] .rail .tile{flex-shrink:0}
+#kids[data-page=gallery] .save{font-size:2.4vmin;padding:.8vmin 2vmin}
+#kids .medals{position:absolute;bottom:1.5vh;left:50%;translate:-50% 0;background:#fff8dc;color:#164d50;padding:.7vmin 2vmin;border:3px solid white;border-radius:3vmin;font-size:clamp(14px,2.6vmin,26px);display:flex;gap:2vmin;white-space:nowrap;pointer-events:none}
