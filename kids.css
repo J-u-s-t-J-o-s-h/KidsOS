@@ -1,0 +1,43 @@
+body.child>nav, body.child>aside,body.child>#skip,body.child>#touch,body.child>#crew{display:none!important}
+#kids{position:fixed;inset:0;pointer-events:none;font:700 clamp(15px,2vmin,24px) "Trebuchet MS",sans-serif;color:#174e50}
+#kids>*{pointer-events:auto}
+#kids button{display:flex;justify-content:center;align-items:center;gap:7px;background:#fff9df;color:#174e50;font:inherit;border:3px solid white;border-radius:30px;width:auto;height:auto;padding:12px 20px;box-shadow:0 5px #bb8652,0 9px 18px #10384335;touch-action:none;transition:transform .15s}
+#kids button:hover:not(:disabled){transform:translateY(-4px);background:#fff0a7}
+#kids button:active{transform:translateY(3px)}
+#kids .panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:clamp(14px,3vmin,35px);border-radius:36px;background:#fff3d9;border:6px solid #fffdf1;box-shadow:0 9px #bf844a,0 22px 64px #173e4d55;width:max-content;max-width:92vw;text-align:center}
+#kids h1{font-size:clamp(24px,5vmin,64px);letter-spacing:-.04em;margin:0 0 2vmin;font-weight:900}
+#kids h1:empty{display:none}
+#kids p{margin:0 0 3vmin}
+#kids .dock,#kids .row{display:flex;align-items:center;justify-content:center;gap:1.6vmin;flex-wrap:wrap}
+#kids .dock{position:absolute;bottom:4vh;left:50%;transform:translateX(-50%);width:max-content;max-width:98vw}
+#kids .tile{display:flex;flex-direction:column;width:min(12vw,15vmin);height:min(16vmin,15vw);font-size:7vmin;padding:.7vmin;border-radius:3.1vmin;gap:.4vmin}
+#kids .tile b{font-size:clamp(12px,2.2vmin,24px)}
+#kids .picture{width:100%;height:100%;min-height:0}
+#kids .tile .picture{height:65%}
+#kids[data-page=profiles] .tile,#kids[data-page=ocean] .tile{width:19vmin;height:21vmin}
+#kids[data-page=profiles] .tile{width:25vmin;height:28vmin;background:#ffdf82}
+#kids[data-page=profiles] .tile:last-child{background:#9ae7ce}
+#kids[data-page=profiles] h1{font-size:7vmin}
+#kids .home,#kids .profile,#kids .sound,#kids .sun,#kids .explore{position:absolute;top:3vh;z-index:5}
+#kids .home,#kids .profile{left:2vw}
+#kids .sound{right:2vw;font-size:24px}
+#kids .sun{right:calc(2vw + 83px)}
+#kids .explore{left:calc(2vw + 87px)}
+#kids .profile{padding:0;width:72px;height:65px}
+#kids .sheet{width:min(70vw,82vh);height:52vh;background:white;border:5px solid #c49865;border-radius:20px;overflow:hidden;cursor:crosshair;display:grid;place-items:center}
+#kids .sheet svg{max-height:50vh}
+#kids .pad{width:100%;height:100%;touch-action:none;min-height:0}
+#kids .colors,#kids .actions{margin-top:2.4vh}
+#kids .swatch{width:min(5.6vw,6.8vh);height:min(5.6vw,6.8vh);padding:0;border-radius:50%;box-shadow:0 2px 4px #52362055}
+#kids .active{outline:4px solid #204d4a}
+#kids .save{background:#087865;color:white;margin:auto}
+#kids .actions .save{margin:0}
+#kids .rail{width:min(73vw,90vh);max-height:59vh;overflow:auto;padding:10px}
+#kids .rail .tile{width:24vmin;height:19vmin}
+#kids img{width:100%;height:auto}
+#kids .pairs{display:grid;grid-template-columns:repeat(3,1fr);gap:2vmin;margin:2vh}
+#kids .pairs .tile{width:21vmin;height:20vmin;background:#52bcb2;color:white;font-size:10vmin}
+#kids .pairs .won{background:#cfeda2}
+#kids .dock>button:not(.tile){width:10vmin;height:10vmin}
+#kids .dock>button svg:not(.picture){width:6vmin;height:6vmin}
+@media(max-aspect-ratio:1/1){#kids .dock .tile{width:20vw;height:21vw}#kids .panel{max-width:97vw}#kids .sheet{width:86vw;height:40vh}#kids .sheet svg{max-height:38vh}#kids .colors{gap:1vw}#kids .swatch{width:8vw;height:8vw}#kids .actions button{padding:9px}}

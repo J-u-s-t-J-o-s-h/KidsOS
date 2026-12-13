@@ -1,4 +1,6 @@
+import {kids} from './kids.js'
 import {connect} from './crew.js'
+const isKids=location.protocol==='file:'&&!location.search.includes('qa')&&!location.search.includes('classic')
 const tablet=matchMedia('(pointer:coarse)').matches
 import * as T from 'three'
 import * as map from './map.js'
@@ -67,7 +69,7 @@ function close(){menu.hidden=true;active?.classList.remove('on');active=null}
 function select(name){
  mode=name;start=time;skip.hidden=true;document.body.classList.remove('opening');close();tool='';garden.classList.remove('on')
  touch.hidden=!['Walk','Fly','Dive'].includes(mode)
- if(mode==='Home'){center.set(0,3,0);theta=.276;pitch=.51;radius=87}
+ if(mode==='Home'){center.set(0,isKids?-2:3,0);theta=.276;pitch=.51;radius=isKids?97:87}
  if(mode==='Walk'&&lastWalk){free.set(lastWalk[0],lastWalk[1]+1.25,lastWalk[2]);yaw=Math.PI-lastWalk[3];tilt=0;return}
  if(mode==='Walk'){free.set(w.slot===1?15:12,3.9,18);yaw=w.slot===1?-1.571:1.571;tilt=-.15}
  if(mode==='Fly'){free.set(0,17,35);yaw=0;tilt=-.35}
@@ -110,7 +112,7 @@ function intro(t){
 function waterTap(x,z){w.ripple(x,z);w.send?.('ripple',x,z)}
 function toggleBeacon(){w.beacon=!w.beacon;w.send?.('beacon',w.beacon)}
 let lastWalk
-connect(w,()=>{
+if(!isKids)connect(w,()=>{
  if(mode==='Walk')lastWalk=[free.x,free.y-1.25,free.z,Math.PI-yaw]
  const x=w.slot===1?15:12
  return [...(lastWalk??[x,w.height(x,18),18,w.slot===1?-1.571:1.571]),mode==='Walk']
@@ -151,7 +153,7 @@ function frame(dt,snap=false){
  camera.lookAt(look)
  renderer.render(scene,camera)
 }
-window.state=()=>[mode,tool,w.hour,w.weather,w.beacon,time];let quality=tablet?0:1,res=1,prev=0,sum=0,count=0
+window.state=()=>[mode,tool,w.hour,w.weather,w.beacon,time];let quality=tablet?0:1,res=isKids?.85:1,prev=0,sum=0,count=0
 function resize(){
  camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?Math.min(92,55/camera.aspect):49;camera.updateProjectionMatrix()
  renderer.shadowMap.enabled=quality!==0;renderer.setPixelRatio(quality===0?(tablet?.88:.68):quality===2?Math.min(devicePixelRatio,2):res);renderer.setSize(innerWidth,innerHeight)
@@ -180,10 +182,16 @@ function tap(x,y){
  while(o&&o!==scene){
  if(!tool&&w.animals.includes(o)){select('Animal');focus=o;theta=.55;pitch=.25;radius=o.name==='Deer'?4:o.name==='Gull'?6:2.6;return}
  if(o===w.lighthouse){toggleBeacon();w.chime();return}
- if(o===w.train){whistle();return}
+ if(o===w.train){if(!w.place?.('train'))whistle();return}
  o=o.parent
  }
  let p=hit?.point
+ if(p&&w.place&&window.childPage?.()==='map'){
+  if(Math.hypot(p.x-10,p.z-5)<7)return w.place('draw')
+  if(Math.hypot(p.x+5,p.z+6)<7)return w.place('pond')
+  if(Math.hypot(p.x-13,p.z-19)<5)return w.place('garden')
+  if(p.z>27&&p.y<.8)return w.place('ocean')
+ }
  if(p&&p.z< -26&&Math.abs(p.x+5)<3){select('Cave');return}
  for(let h of [2.55,0]){
  let q=ray.ray.intersectPlane(new T.Plane(V(0,1,0),-h),V())
@@ -221,7 +229,17 @@ onkeydown=e=>{
  if('234567'.includes(k))select(['Walk','Fly','Dive','Ride','Tour','Cave'][Number(k)-2])
  if(['w','a','s','d'].includes(k)&&touch.hidden){select('Fly')}
 }
-onkeyup=e=>keys[e.key.toLowerCase()]=false;onblur=()=>keys={}
+onkeyup=e=>keys[e.key.toLowerCase()]=false;onblur=()=>{for(let k in keys)keys[k]=false}
+if(isKids){
+ document.body.classList.add('child')
+ const screen=kids({w,select,whistle,keys,icons})
+ const move=canvas.onpointermove,up=canvas.onpointerup
+ canvas.onpointermove=e=>{if(['map','walk'].includes(screen()))move(e)}
+ canvas.onpointerup=e=>{if(['map','pond','garden','walk'].includes(screen()))up(e);else pointers.delete(e.pointerId)}
+ canvas.onwheel=e=>{if(screen()==='map')zoom(Math.exp(e.deltaY*.001))}
+ window.childPage=screen
+ frame(0,true)
+}
 if(location.search.includes('qa')){
  window.seek=(t,m='Intro')=>{time=t;mode=m;frame(.016,true);frame(0,true)};window.movie=t=>{time=t;frame(1/30,true);return canvas.toDataURL('image/jpeg',.94).split(',')[1]}
  window.bench=()=>{quality=2;resize();select('Home');return new Promise(done=>{let a=[],i=0;function tick(ms){time+=1/60;theta+=.003;frame(1/60);if(i++>35)a.push(ms);if(a.length<181)requestAnimationFrame(tick);else done([180000/(a[180]-a[0]),renderer.domElement.width,renderer.domElement.height])}requestAnimationFrame(tick)})}
