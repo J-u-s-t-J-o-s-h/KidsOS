@@ -70,6 +70,7 @@ export function terrain(w) {
   // each boulder its own weathered profile and a smoother sunlit crown.
   const p=[],c=[],ind=[]
   function rock(x,y,z,rx,ry,rz,tone,moss=false) {
+    if(w.reserved(x,z))return
     const n=8,base=p.length/3,angle=rand()*6.28,tilt=rand()*.41-.205
     const widths=Array.from({length:n},()=>.84+.31*rand())
     for(let i=1;i<n-1;i++)ind.push(base,base+i,base+i+1)

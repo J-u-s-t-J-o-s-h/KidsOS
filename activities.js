@@ -1,3 +1,4 @@
+import {hangar} from './journey.js'
 import {farm,garage} from './ranch.js'
 import {storeView,fishing} from './outdoors.js'
 import {aquarium,adoption} from './habitats.js'
@@ -47,7 +48,7 @@ export function activities(w,screen){
    el.style.width=el.style.height=Math.max(38,innerHeight*size/(2*d*Math.tan(w.camera.fov*Math.PI/360)))+'px'
   }
  }
- w.stage={pin,farm(...args){frame=farm(stage,w,...args)},garage(...args){frame=garage(stage,w,...args)},shop(){frame=storeView(w)},fish(...args){frame=fishing(stage,w,...args)},tank(list){frame=aquarium(stage,list,w)},adopt(recipe){
+ w.stage={pin,hangar(...args){frame=hangar(stage,w,...args)},farm(...args){frame=farm(stage,w,...args)},garage(...args){frame=garage(stage,w,...args)},shop(){frame=storeView(w)},fish(...args){frame=fishing(stage,w,...args)},tank(list){frame=aquarium(stage,list,w)},adopt(recipe){
   clear(stage);frame=adoption(stage,recipe)
  },reset(){
   w.stage.feed=null
@@ -91,7 +92,7 @@ export function activities(w,screen){
   games[name]=data
  },camera(dt,eye,aim){
   const s=screen()
-  if(!['garage','farm','sky','picnic','match','ocean','gallery','paint','pond','garden','aquarium','adopt','shop','fishing'].includes(s))return false
+  if(!['hangar','garage','farm','sky','picnic','match','ocean','gallery','paint','pond','garden','aquarium','adopt','shop','fishing'].includes(s))return false
   if(last!==s){
    last=s
    if(s==='sky')frame=sky()

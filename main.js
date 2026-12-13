@@ -149,8 +149,8 @@ function frame(dt,snap=false){
  const walkMode=w.island?.tick(dt,eye,aim)
  const walking=w.stage?.camera(dt,eye,aim)||walkMode
  if(!walking&&!['Intro','Cave','Ride','Dive','Follow'].includes(mode))eye.y=Math.max(w.height(eye.x,eye.z)+.48,eye.y)
- const k=snap||mode==='Intro'?1:1-Math.exp(-dt*(mode==='Ride'?19:6))
- camera.position.lerp(eye,k);look.lerp(aim,k)
+ const k=snap||w.snapRide||mode==='Intro'?1:1-Math.exp(-dt*(mode==='Ride'?19:6))
+ w.snapRide=false;camera.position.lerp(eye,k);look.lerp(aim,k)
  if(!walking&&elapsed<1.3&&!snap&&!['Intro','Ride','Follow','Cave','Dive','Animal'].includes(mode))camera.position.y=Math.max(camera.position.y,w.height(camera.position.x,camera.position.z)+.45)
  camera.lookAt(look)
  renderer.render(scene,camera);w.hud?.()

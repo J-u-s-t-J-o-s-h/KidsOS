@@ -95,7 +95,7 @@ export function actor(){
 }
 
 export const stops={
- ...(location.protocol==='http:'?{farm:['🚜','Farm',43,5],garage:['🛻','Garage',-37,6]}:{}),
+ ...(location.protocol==='http:'?{hangar:['🛩️','Hangar',52,-1],farm:['🚜','Farm',43,5],garage:['🛻','Garage',-37,6]}:{}),
  shop:['🏪','Shop',2,18],fishing:['🎣','Fishing',2,26],
  aquarium:['🐠','Aquarium',20,22],adopt:['🐾','Pets',-19,1],
  ...(location.protocol==='http:'?{sky:['🎈','Sky',-12,18],picnic:['🍓','Picnic',36,-9]}:{}),
@@ -119,7 +119,7 @@ export function adventure(w,keys,screen,visit,back,showSignal,receive){
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),2400)
   try{
    pending??={seq:++seq,actions:send.splice(0,12)}
-   const r=await fetch('/island',{method:'POST',headers:{'Content-Type':'application/json'},signal:ctrl.signal,body:JSON.stringify({id,profile,drive:state.drive,line:state.line,style:state.style,place:screen(),pos:[pos.x,pos.z,heading],...pending})})
+   const r=await fetch('/island',{method:'POST',headers:{'Content-Type':'application/json'},signal:ctrl.signal,body:JSON.stringify({id,profile,drive:state.drive,flight:state.flight,line:state.line,style:state.style,place:screen(),pos:[pos.x,pos.z,heading],...pending})})
    if(!r.ok)throw Error()
    let d=await r.json();pending=null;state.full=!!d.full
    if(d.full)throw Error()
@@ -150,29 +150,31 @@ export function adventure(w,keys,screen,visit,back,showSignal,receive){
   })
  }
  function allowed(x,z){
+  if(Math.abs(x)>67||Math.abs(x)>63&&Math.abs(z-8)>1.75)return false
+  if(Math.abs(x-54)<4.55&&Math.abs(z+8)<3.2)return false
   if(Math.abs(x+44)<3.96&&Math.abs(z+3)<3.02)return false
   if(Math.abs(x-40)<3.96&&Math.abs(z+5)<3.02||Math.hypot(x-45,z+5)<1.92)return false
   if(x>-13.75&&x<3.75&&z>8.75&&z<15.25&&railGap(x,z)<2.25)return false
-  if(Math.abs(x-w.river(8))<3.14&&Math.abs(z-8)>.54&&Math.abs(z-8)<1.32)return false
+  if(Math.abs(z-w.road(x))<1.87)return true
   return w.height(x,z)>.28&&w.height(x,z)<8&&Math.hypot(x+5,z+6)>7.1&&
-   !(z>0&&Math.abs(x-w.river(z))<2.16&&Math.abs(z-8)>.54)&&
+   !(z>0&&Math.abs(x-w.river(z))<2.16&&Math.abs(z-8)>1.87)&&
    !blocked.some(([a,b,r])=>Math.hypot(a-x,b-z)<r)
  }
  // One low footbridge for walkers crossing between the meadow and village.
  const bridge=new T.Group()
- for(let i=-7;i<=7;i++){
+ for(let i=-9;i<=9;i++){
   const x=w.river(8)+i*.41
-  let plank=new T.Mesh(new T.BoxGeometry(.397,.2,1.96),new T.MeshStandardMaterial({color:i%2?0xb97c48:0xcd9159}))
+  let plank=new T.Mesh(new T.BoxGeometry(.407,.2,4.44),new T.MeshStandardMaterial({color:i%2?0xb97c48:0xcd9159}))
   plank.position.set(x,2.92,8);plank.receiveShadow=true;bridge.add(plank)
  }
  for(const side of [-1,1]){
   const wood=new T.MeshStandardMaterial({color:0x98522d})
-  for(let i=-3;i<=3;i++){
+  for(let i=-4;i<=4;i++){
    const pole=new T.Mesh(new T.BoxGeometry(.14,.92,.14),wood)
-   pole.position.set(w.river(8)+i*.95,3.4,8+side*.91);bridge.add(pole)
+   pole.position.set(w.river(8)+i*.95,3.4,8+side*2.17);bridge.add(pole)
   }
-  const rail=new T.Mesh(new T.BoxGeometry(5.92,.13,.135),wood)
-  rail.position.set(w.river(8),3.8,8+side*.91);bridge.add(rail)
+  const rail=new T.Mesh(new T.BoxGeometry(7.78,.13,.135),wood)
+  rail.position.set(w.river(8),3.8,8+side*2.17);bridge.add(rail)
  }
  w.scene.add(bridge)
  if(online){
@@ -199,9 +201,15 @@ export function adventure(w,keys,screen,visit,back,showSignal,receive){
   w.scene.add(balloon,basket)
  }
  function floor(x,z){
-  if(Math.abs(x-w.river(8))<3.1&&Math.abs(z-8)<1)return 3.02
+  if(Math.abs(z-w.road(x))<2.12)return w.roadY(x)+.04
   const h=w.height(x,z)
   return h+Math.max(0,3.42-h)*T.MathUtils.clamp((1.62-railGap(x,z))/.88,0,1)
+ }
+ state.floor=floor
+ state.exitAt=(x,z)=>{
+  if(allowed(x,z)&&!carAt(x,z,2)){
+   state.cancel();pos.set(x,floor(x,z),z);safe.copy(pos)
+  }
  }
  state.allowed=allowed;state.carAt=carAt
  let safe=start.clone()
@@ -236,7 +244,8 @@ export function adventure(w,keys,screen,visit,back,showSignal,receive){
  state.go=name=>{
   if(name==='friend'&&state.peer){
    const [x,z]=state.peer.pos
-   if(stops[state.peer.place])state.go(state.peer.place)
+   if(state.peer.place==="garage"&&state.peer.drive)walk(...state.peer.drive.slice(0,2))
+   else if(stops[state.peer.place])state.go(state.peer.place)
    else walk(x+1.2,z)
   }else if(stops[name])walk(stops[name][2],stops[name][3],name)
  }
@@ -268,7 +277,9 @@ export function adventure(w,keys,screen,visit,back,showSignal,receive){
    friend.root.rotation.y=r
    friend.step(t,moving,peer.seen-peer.stamp<1.8&&peer.signal==='wave')
   }
-  friend.root.visible=!!peer&&me.root.visible&&!editing
+  const riding=peer?.place==='garage'||peer?.place==='hangar'
+  friend.root.visible=!!peer&&!riding&&(me.root.visible||s==='garage'||s==='hangar')&&!editing
+  w.remoteRide?.(peer,dt,s)
   let moving=false
   if(playing&&!state.paused){
    if(carAt(pos.x,pos.z)){
@@ -306,6 +317,9 @@ export function adventure(w,keys,screen,visit,back,showSignal,receive){
     const target=destination;state.cancel()
     if(target)visit(target)
    }
+  }
+  if(playing&&Math.abs(pos.x)>=65.5&&Math.abs(pos.z-8)<2){
+   state.exitAt(-Math.sign(pos.x)*62,8);w.crossing()
   }
   pos.y=floor(pos.x,pos.z)
   me.root.rotation.y=heading

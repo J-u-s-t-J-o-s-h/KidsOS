@@ -17,7 +17,7 @@ games = {"garden": [], "pond": [], "match": []}
 rounds = {key: 0 for key in (*games, *teams)}
 miss_until = 0
 acorns = json.loads(Path(__file__).with_name("acorns.json").read_text())
-places = {*teams, "farm","garage", "shop", "fishing", "aquarium", "adopt", "atlas", "map", "garden", "pond", "match", "train", "ocean", "draw", "gallery", "paint", "closet", "profiles"}
+places = {*teams, "farm","garage","hangar", "shop", "fishing", "aquarium", "adopt", "atlas", "map", "garden", "pond", "match", "train", "ocean", "draw", "gallery", "paint", "closet", "profiles"}
 
 
 settings = dict(paused=False, weather=0, hour=10)
@@ -79,6 +79,11 @@ def update(d):
     if not (isinstance(drive,list) and len(drive)==4 and all(type(v) in (float,int) and abs(v)<=80 for v in drive)
             and type(drive[3]) is int and 0<=drive[3]<=5):
         raise ValueError
+    flight = d.get("flight")
+    if flight is not None and not (place=="hangar" and isinstance(flight,list) and len(flight)==5
+            and all(type(v) in (float,int) and abs(v)<=100 for v in flight)
+            and type(flight[4]) is int and 0<=flight[4]<6):
+        raise ValueError
     line = d.get("line",-1)
     seq, actions = d["seq"], d["actions"]
     if not (type(line) is int and -1<=line<=4 and isinstance(uid, str) and re.fullmatch("[a-f0-9]{24}", uid)
@@ -109,7 +114,7 @@ def update(d):
     ranch.init(bag)
     if place!="garage":
         me["race"] = None
-    me.update(drive=drive,line=line,profile=profile, pos=pos, style=style, place=place, seen=now)
+    me.update(flight=flight,drive=drive,line=line,profile=profile, pos=pos, style=style, place=place, seen=now)
     if line < 1:
         me["landed"] = False
     cards = games["match"]

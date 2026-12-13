@@ -47,7 +47,7 @@ export function kids({w,select,whistle,keys,icons}){
  function icon(n){return '<svg viewBox="0 0 24 24"><path d="'+icons[n]+'"/></svg>'}
  function tile(p,name,graphic,fn){return btn(p,name,graphic+'<b>'+name+'</b>',fn,'tile')}
  function show(s,mode='Home'){
-  if(island){island.line=-1;island.drive=undefined}
+  if(island){island.line=-1;island.drive=undefined;island.flight=undefined}
   if(w.raceShed)w.raceShed.visible=true
   w.feedTank=null
   w.stage?.reset();screen=s;stepUI=()=>{};markers=[];peerButton=null;select(mode);ui.replaceChildren();ui.dataset.page=s
@@ -197,7 +197,8 @@ export function kids({w,select,whistle,keys,icons}){
    if(island.data)stepUI(island.data)
   }
   else if(s==='farm'){show(s);w.stage.farm(ui,btn,node,say,travel)}
-  else if(s==='garage'){show(s);w.stage.garage(ui,btn,node,say,keys,travel)}
+  else if(s==='hangar'){show(s);w.stage.hangar(ui,btn,node,keys,showMap)}
+  else if(s==='garage'){show(s);w.stage.garage(ui,btn,node,say,keys,travel,showMap)}
   else if(s==='shop')shop()
   else if(s==='fishing'){
    show('fishing');w.stage.fish(reef,ui,btn,node,say,()=>spend('catch'))
@@ -250,7 +251,7 @@ export function kids({w,select,whistle,keys,icons}){
   const wide=screen==='atlas'
   for(let {v,el,name} of markers){
    if(wide){
-    const coords={garage:[12,55],adopt:[23,34],match:[28,54],sky:[29,76],shop:[41,67],fishing:[43,84],train:[51,54],ocean:[56,84],garden:[62,67],aquarium:[74,80],draw:[52,33],gallery:[63,43],pond:[39,36],farm:[84,54],picnic:[76,29]}
+    const coords={hangar:[88,32],garage:[12,55],adopt:[23,34],match:[28,54],sky:[29,76],shop:[41,67],fishing:[43,84],train:[51,54],ocean:[56,84],garden:[62,67],aquarium:[74,80],draw:[52,33],gallery:[63,43],pond:[39,36],farm:[84,54],picnic:[76,29]}
     const [x,y]=coords[name]
     el.hidden=false;el.style.left=x+'%';el.style.top=y+'%';continue
    }
@@ -502,7 +503,7 @@ export function kids({w,select,whistle,keys,icons}){
    if(button&&!e.repeat)button.click()
    e.preventDefault()
   }
-  if(['map','garage'].includes(screen)&&['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){keys[k]=true;e.preventDefault()}
+  if(['map','garage','hangar'].includes(screen)&&['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){keys[k]=true;e.preventDefault()}
  },true)
  island=w.island=adventure(w,keys,page,visit,showMap,signal,receive)
  const trail=outdoors(w,page,()=>bag,i=>spend('pick',i))

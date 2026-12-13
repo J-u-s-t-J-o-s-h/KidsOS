@@ -2,6 +2,7 @@ import * as T from 'three'
 import {ball,box,mesh,group,clear} from './toys.js'
 import {buddy} from './habitats.js'
 import './ranch.css'
+import {journeys} from './journey.js'
 const V=(...a)=>new T.Vector3(...a),pi=Math.PI,tau=pi*2
 const colors=[0xf34930,0x0f96d2,0x8cc62f,0xb752e9,0xff6399,0xffb612]
 const cream=0xffefcf,iron=0x283942,wood=0x925339,red=0xd8422d
@@ -59,7 +60,7 @@ export function countryside(w){
  }
  for(let i=0;i<26;i++){
   const a=i*2.4,x=Math.sin(a)*11,z=Math.cos(a)*10
-  if(Math.abs(x)<6.8||z>5)continue
+  if(Math.abs(x)<6.8||z>2.4||x>0)continue
   box(east,wood,x,1.22,z,.43,2.5,.43)
   ball(east,i%2?0x559947:0x86b138,x,3,z,1.46,1.95,1.46)
   for(let j=0;j<4;j++)ball(east,red,x+Math.sin(j*1.6)*1.25,2.55,z+Math.cos(j*1.6)*1.25,.2,.23,.2)
@@ -73,6 +74,7 @@ export function countryside(w){
   const a=i*tau/96
   for(const s of [-1,1]){
    const [x,z]=point(a,3.29*s)
+   if(Math.abs(z-8)<2.1&&Math.abs(x+44)>6)continue
    box(west,i%2?cream:red,x,.16,z,.36,.25,1.08).rotation.y=heading(a)
   }
   if(i%3===1){
@@ -87,7 +89,7 @@ export function countryside(w){
   const z=x<0?-9:10
   for(let j=0;j<4;j++)box(x<0?west:east,0xe8ae35,x<0?x:x-43,.44+(j===3?.83:0),z+(j%3)*.83,1.37,.82,.8)
  }
- batch(west);batch(east)
+ batch(west);batch(east);journeys(w,truck,batch,colors)
  const bunny=buddy(east,[2,1,0,0]);bunny.position.set(1.84,.02,-2.44)
  w.update.push(t=>bunny.userData.step(t,false))
 }
@@ -184,8 +186,8 @@ function truck(stage){
   wheels.forEach(h=>h.rotation.x+=spin)
  }}
 }
-export function garage(stage,w,ui,btn,node,say,keys,travel){
- const net=w.island,car=truck(stage),friend=truck(stage)
+export function garage(stage,w,ui,btn,node,say,keys,travel,home){
+ const net=w.island,car=truck(stage)
  const status=node('div',ui,'ranchStatus'),row=node('div',ui,'dock motors')
  const stars=[]
  for(let i=0;i<8;i++){
@@ -216,13 +218,16 @@ export function garage(stage,w,ui,btn,node,say,keys,travel){
    b.style.background='#'+c.toString(16).padStart(6,'0')
   })
   btn(row,'Drive','🚙 Drive',()=>drive('drive'))
+  btn(row,'Tour','🌎 Tour',()=>drive('tour'))
   btn(row,'Solo','🏁 Solo',()=>drive('solo'))
   btn(row,'Race','🏁 × 2',()=>drive('race'),'save')
  }
  function drive(next){
   mode=next;row.replaceChildren()
   lane=net.slot?1.32:-1.32
-  if(next!=='drive'){net.action(next);say('race')}
+  if(next==='tour'){x=-44;z=8;yaw=pi/2;speed=0}
+  else if(next==='drive'){yaw=0}
+  else{net.action(next);say('race')}
   function pedal(k,label,icon){
    const b=btn(row,label,icon,()=>{},k==='w'?'gas':'')
    b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[k]=true}
@@ -230,7 +235,8 @@ export function garage(stage,w,ui,btn,node,say,keys,travel){
   }
   pedal('a','Left','◀');pedal('d','Right','▶')
   btn(row,'Park','🅿️',park)
-  if(next==='drive')pedal('s','Reverse','▼')
+  if(next==='drive'||next==='tour')btn(row,'Get out','🚶',()=>{net.exitAt(x,z);home()})
+  if(next==='drive'||next==='tour')pedal('s','Reverse','▼')
   pedal('w','Go','▲')
  }
  park();say('garage')
@@ -260,12 +266,20 @@ export function garage(stage,w,ui,btn,node,say,keys,travel){
    }
    ;[x,z]=point(angle,lane);yaw=heading(angle)
   }else{
-   status.textContent='🚙  '+Math.round(Math.abs(speed)*3.6)+' km/h'
-   speed+=(gas*12-held('s','down')*7-speed)*Math.min(1,dt*4)
-   yaw=(yaw-steer*dt*2.1)%tau
-   const u=x+Math.sin(yaw)*speed*dt,v=z+Math.cos(yaw)*speed*dt
-   if(Math.hypot((u+44)/16,(v+2)/12)<1&&(Math.abs(u+44)>4.6||Math.abs(v+3)>3.5)){x=u;z=v}
+   if(mode==='tour'&&(steer||held('s','down')))mode='drive'
+   status.textContent=mode==='tour'?'🌎 Tour':'🚙  '+Math.round(Math.abs(speed)*3.6)+' km/h'
+   const tour=mode==='tour'
+   speed+=((tour?7+gas*5:gas*12-held('s','down')*7)-speed)*Math.min(1,dt*4)
+   yaw=tour?Math.atan2(1,w.road(x+.5)-w.road(x-.5)):(yaw-steer*dt*2.1)%tau
+   const u=x+Math.sin(yaw)*speed*dt,v=tour?w.road(u):z+Math.cos(yaw)*speed*dt
+   const clear=(a,b)=>net.allowed(a,b)&&!net.carAt(a,b,2)&&
+    (Math.abs(b-w.road(a))<1.65||Math.abs(a-w.river(8))>3.8||Math.abs(b-8)>3.3)&&
+    (Math.abs(a+44)>4.6||Math.abs(b+3)>3.5)&&Math.abs(net.floor(a,b)-net.floor(x,z))<1.24
+   if(clear(u,v)){x=u;z=v}
+   else if(!tour&&clear(u,z))x=u
+   else if(!tour&&clear(x,v))z=v
    else speed=0
+   if(Math.abs(x)>=65.5&&Math.abs(z-8)<2){x=-Math.sign(x)*62;w.crossing()}
   }
   for(const s of stars){
    const lap=Math.floor(angle/tau)
@@ -276,20 +290,19 @@ export function garage(stage,w,ui,btn,node,say,keys,travel){
    s.m.position.y=4+.17*Math.sin(t*4+s.a)
   }
   net.drive=[x,z,yaw,color];car.move(...net.drive,speed*dt*(racing?18:1.65))
-  friend.rig.visible=peer?.place==='garage'&&!!peer.drive
-  if(friend.rig.visible)friend.move(...peer.drive,dt*5)
+  if(!racing&&mode!=='park')car.rig.position.y=net.floor(x,z)+.09
   w.raceShed.visible=true
   if(mode==='park'){
    eye.set(-40,5.95,1+Math.max(6,9/w.camera.aspect));aim.set(-44,3.61,1)
   }else{
-   const dist=Math.max(6.2,4/w.camera.aspect)
-   eye.set(x-dist*Math.sin(yaw),7.8,z-dist*Math.cos(yaw))
+   const dist=Math.max(6.2,4/w.camera.aspect),h=car.rig.position.y
+   eye.set(x-dist*Math.sin(yaw),racing?7.8:h+7.35,z-dist*Math.cos(yaw))
    // Hide the shed only while it obstructs the chase camera.
    w.raceShed.visible=true
    for(let j=1;j<=10;j++){
     if(Math.abs(x+(eye.x-x)*j/10+44)<4.25&&Math.abs(z+(eye.z-z)*j/10+3)<3.1)w.raceShed.visible=false
    }
-   aim.set(x+2.9*Math.sin(yaw),3.7,z+2.9*Math.cos(yaw))
+   aim.set(x+2.9*Math.sin(yaw),h+.95,z+2.9*Math.cos(yaw))
   }
  }
 }
