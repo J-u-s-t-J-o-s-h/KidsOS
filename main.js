@@ -26,7 +26,7 @@ window.shot=(name,t=15)=>{
  if(name=="Reef")t=3;let a=views[name];camera.position.copy(at(a));camera.lookAt(to(a));w.cycle=w.auto=false;w.hour=name=='Sunset'?17.55:name=='Night'?22:10;w.weather=name=='Rain'?2:0
  for(let i=0;i<3;i++)w.update[0](t,4)
  for(let f of w.update)f(t,.016)
- renderer.render(scene,camera)
+ renderer.render(scene,camera);w.hud?.()
 }
 import {sound} from './sound.js'
 sound(w)
@@ -146,19 +146,20 @@ function frame(dt,snap=false){
  aim.copy(center);eye.copy(center).add(offset())
  if(mode==='Animal'&&focus.name==='Fish')eye.y=Math.min(-.42,eye.y)
  }
- if(!['Intro','Cave','Ride','Dive','Follow'].includes(mode))eye.y=Math.max(w.height(eye.x,eye.z)+.48,eye.y)
+ const walking=w.island?.tick(dt,eye,aim)
+ if(!walking&&!['Intro','Cave','Ride','Dive','Follow'].includes(mode))eye.y=Math.max(w.height(eye.x,eye.z)+.48,eye.y)
  const k=snap||mode==='Intro'?1:1-Math.exp(-dt*(mode==='Ride'?19:6))
  camera.position.lerp(eye,k);look.lerp(aim,k)
- if(elapsed<1.3&&!snap&&!['Intro','Ride','Follow','Cave','Dive','Animal'].includes(mode))camera.position.y=Math.max(camera.position.y,w.height(camera.position.x,camera.position.z)+.45)
+ if(!walking&&elapsed<1.3&&!snap&&!['Intro','Ride','Follow','Cave','Dive','Animal'].includes(mode))camera.position.y=Math.max(camera.position.y,w.height(camera.position.x,camera.position.z)+.45)
  camera.lookAt(look)
- renderer.render(scene,camera)
+ renderer.render(scene,camera);w.hud?.()
 }
 window.state=()=>[mode,tool,w.hour,w.weather,w.beacon,time];let quality=tablet?0:1,res=isKids?.85:1,prev=0,sum=0,count=0
 function resize(){
  camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?Math.min(92,55/camera.aspect):49;camera.updateProjectionMatrix()
  renderer.shadowMap.enabled=quality!==0;renderer.setPixelRatio(quality===0?(tablet?.88:.68):quality===2?Math.min(devicePixelRatio,2):res);renderer.setSize(innerWidth,innerHeight)
 }
-document.addEventListener('visibilitychange',()=>{keys={};prev=0})
+document.addEventListener('visibilitychange',()=>{for(let k in keys)keys[k]=false;prev=0})
 canvas.addEventListener('webglcontextlost',e=>e.preventDefault())
 canvas.addEventListener('webglcontextrestored',()=>location.reload())
 onresize=resize;resize()
@@ -233,10 +234,8 @@ onkeyup=e=>keys[e.key.toLowerCase()]=false;onblur=()=>{for(let k in keys)keys[k]
 if(isKids){
  document.body.classList.add('child')
  const screen=kids({w,select,whistle,keys,icons})
- const move=canvas.onpointermove,up=canvas.onpointerup
- canvas.onpointermove=e=>{if(['map','walk'].includes(screen()))move(e)}
- canvas.onpointerup=e=>{if(['map','pond','garden','walk'].includes(screen()))up(e);else pointers.delete(e.pointerId)}
- canvas.onwheel=e=>{if(screen()==='map')zoom(Math.exp(e.deltaY*.001))}
+ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);if(screen()==='map')w.island.tap(e.clientX,e.clientY)}
+ canvas.onpointermove=null;canvas.onpointerup=null;canvas.onwheel=null
  window.childPage=screen
  frame(0,true)
 }

@@ -1,0 +1,48 @@
+import threading
+from playtest import LAN,Play,ipaddress
+from playwright.sync_api import sync_playwright
+host=LAN(('127.0.0.1',0),Play)
+host.network=ipaddress.ip_network('127.0.0.0/8')
+threading.Thread(target=host.serve_forever,daemon=True).start()
+url='http://127.0.0.1:%d/'%host.server_port
+with sync_playwright() as pw:
+ b=pw.chromium.launch(channel='chrome',args=['--enable-gpu','--ignore-gpu-blocklist','--disable-background-timer-throttling','--disable-backgrounding-occluded-windows'])
+ a,c=[b.new_page(viewport={'width':1100,'height':700},has_touch=True) for _ in range(2)]
+ def hit(p,n):p.locator('#kids [aria-label="'+n+'"]').tap()
+ def cap(p,name):p.wait_for_timeout(650);p.screenshot(path='work/'+name+'.jpg')
+ for p in [a,c]:
+  p.set_default_timeout(7000)
+  p.on('pageerror',lambda e:print('ERROR',e,e.stack,flush=True))
+  p.goto(url)
+ cap(a,'choose')
+ hit(c,'Fox');hit(c,'Color 2');hit(c,'Bow');cap(c,'fox')
+ for p in [a,c]:hit(p,'Play')
+ a.wait_for_function('world.island.peer?.style[0]===1')
+ cap(a,'duo');hit(a,'Wave');c.wait_for_selector('.bubble');cap(c,'wave')
+ a.keyboard.down('ArrowUp')
+ a.wait_for_function('world.island.pos.z<17.9')
+ a.keyboard.up('ArrowUp')
+ c.wait_for_function('world.island.peer.pos[1]<17.9')
+ hit(a,'Map');cap(a,'atlas');assert a.evaluate('world.island.connected');hit(a,'Match')
+ a.wait_for_function("childPage()==='match'",timeout=13000)
+ cap(a,'cards');hit(c,'Find friend');c.wait_for_function("childPage()==='match'",timeout=13000)
+ hit(a,'Card 1')
+ c.wait_for_function("world.island.data.games.match.length===1")
+ j=c.evaluate("world.island.data.deck.indexOf(world.island.data.deck[0],1)")
+ hit(c,'Card '+str(j+1))
+ a.wait_for_selector('.won')
+ cap(a,'win')
+ print('pair ok',flush=True)
+ for p in [a,c]:hit(p,'Home');hit(p,'Map');hit(p,'Garden')
+ for p in [a,c]:p.wait_for_function("childPage()==='garden'",timeout=15000)
+ hit(a,'Seed 1');hit(c,'Seed 2');hit(a,'Seed 3')
+ c.wait_for_selector('[aria-label=Again]');cap(c,'garden2')
+ print('garden ok')
+ hit(c,'Home');assert a.evaluate("childPage()==='garden'")
+ for p in [a,c]:
+  if p==a:hit(p,'Home')
+  hit(p,'Map');hit(p,'Ducks')
+ for p in [a,c]:p.wait_for_function("childPage()==='pond'",timeout=15000)
+ hit(a,'Bread 1');hit(c,'Bread 2');hit(c,'Bread 3')
+ a.wait_for_selector('[aria-label=Again]')
+ print('pond ok')

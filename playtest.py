@@ -1,5 +1,6 @@
 """Serve only the DabbleDuck playtest on explicitly selected private IPv4 networks."""
 import argparse
+from island import exchange
 import ipaddress
 import json
 import hashlib
@@ -44,6 +45,25 @@ class Play(BaseHTTPRequestHandler):
             self.wfile.write(data)
 
     do_HEAD = do_GET
+
+    def do_POST(self):
+        if self.path!="/island" or self.headers.get("Content-Type")!="application/json":
+            return self.send_error(400)
+        if self.headers.get("Origin")!="http://"+self.headers.get("Host",""):
+            return self.send_error(403)
+        try:
+            length=int(self.headers.get("Content-Length","0"))
+            if not 0 < length <= 2048:
+                raise ValueError
+            data=exchange(self.rfile.read(length))
+        except (ValueError, TypeError, KeyError, RecursionError, OverflowError):
+            return self.send_error(400)
+        self.send_response(200)
+        self.send_header("Content-Type","application/json")
+        self.send_header("Cache-Control","no-store")
+        self.send_header("Content-Length",str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
 
     def log_message(self,*args):
         pass

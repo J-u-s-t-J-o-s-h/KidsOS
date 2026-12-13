@@ -1,3 +1,4 @@
+import {adventure,stops,swatches} from './adventure.js'
 import * as T from 'three'
 import clips from './clips.json'
 import './kids.css'
@@ -35,33 +36,140 @@ export function kids({w,select,whistle,keys,icons}){
  function icon(n){return '<svg viewBox="0 0 24 24"><path d="'+icons[n]+'"/></svg>'}
  function tile(p,name,graphic,fn){return btn(p,name,graphic+'<b>'+name+'</b>',fn,'tile')}
  function show(s,mode='Home'){
-  screen=s;select(mode);ui.replaceChildren();ui.dataset.page=s
+  screen=s;stepUI=()=>{};markers=[];peerButton=null;select(mode);ui.replaceChildren();ui.dataset.page=s
   for(let k of Object.keys(keys))keys[k]=false
-  if(s!=='profiles')btn(ui,'Home',icon('Home')+'Home',()=>showMap(),'home')
+  if(!['map','atlas','closet'].includes(s))btn(ui,'Home',icon('Back')+'Island',()=>showMap(),'home')
   const sound=btn(ui,'Sound',muted?'🔇':'🔊',()=>{muted=!muted;sound.textContent=muted?'🔇':'🔊';if(w.audible&&muted)w.audio();say(s==='map'?'home':s)},'sound')
  }
  function panel(title){
   let card=node('div',ui,'panel');node('h1',card,'').textContent=title;return card
  }
- function profiles(){
-  show('profiles');const box=panel('DabbleDuck')
-  node('p',box,'').textContent='Pick your explorer'
-  const row=node('div',box,'row')
-  for(let n of ['duck','fox'])tile(row,n==='duck'?'Duck':'Fox',art(n),()=>{
-   profile=n;draft=local[n+'draft']||{};book=local[n]||[]
-   try{book=JSON.parse(localStorage.getItem('dd1-'+n)||'null')||book}catch{}
-   showMap();say('home')
-  })
+ let island,markers=[],peerButton,stepUI=()=>{},lastGarden='',lastPond='',activity='',lastWave=0
+ const page=()=>screen
+ function signal(name,remote){
+  if(name==='whistle'){if(!muted&&remote&&w.audible)w.whistle();return}
+  const bubble=node('div',ui,'bubble');bubble.textContent=name==='wave'?'👋':'💗'
+  const until=performance.now()+1900
+  const place=()=>{
+   if(!bubble.isConnected||performance.now()>until){bubble.remove();return}
+   project(bubble,remote?island.other:island.pos,2.4)
+   requestAnimationFrame(place)
+  }
+  place()
  }
- function showMap(){
-  show('map');btn(ui,'Switch explorer',art(profile),profiles,'profile')
-  const dock=node('div',ui,'dock')
-  for(const [label,pic,go] of [
-   ['Ocean',art('fish'),ocean],['Garden','🌻',()=>outing('garden')],['Ducks',art('duck'),()=>outing('pond')],
-   ['Train','🚂',()=>outing('train')],['Match','🧩',match],['Draw','🎨',()=>paint('draw')],['Gallery','🖼️',gallery]
-  ])tile(dock,label,pic,go)
-  btn(ui,'Explore',icon('Walk')+'Explore',()=>outing('walk'),'explore')
-  btn(ui,'Sun or moon',icon(w.hour>18?'Night':'Time'),()=>{w.goal=w.hour>18?10:22;w.cycle=false;w.send?.('hour',w.goal)},'sun')
+ function receive(d){
+  const garden=d.rounds.garden+'-'+d.games.garden.join()
+  if(garden!==lastGarden){blooms.clear();d.games.garden.forEach(grow);lastGarden=garden}
+  const pond=d.rounds.pond+'-'+d.games.pond.join()
+  if(pond!==lastPond){lastPond=pond;if(d.games.pond.length)w.feed(-7+d.games.pond.at(-1)*2,-5)}
+  stepUI(d)
+ }
+ function closet(){
+  show('closet')
+  const card=panel('Make your explorer'),row=node('div',card,'row')
+  for(let [i,n] of ['duck','fox'].entries())btn(row,n==='duck'?'Duck':'Fox',art(n),()=>{profile=n;loadStyle();closet()},'animalChoice'+(profile===n?' picked':''))
+  const colors=node('div',card,'row choices')
+  swatches.forEach((col,i)=>{
+   const b=btn(colors,'Color '+(i+1),'',()=>{island.style[1]=i;keep();closet()},'choice'+(i===island.style[1]?' picked':''))
+   b.style.background=col
+  })
+  const hats=node('div',card,'row choices')
+  ;['×','🧢','🎀','❄️'].forEach((pic,i)=>btn(hats,['No hat','Cap','Bow','Beanie'][i],pic,()=>{island.style[2]=i;keep();closet()},'hat'+(i===island.style[2]?' picked':'')))
+  btn(card,'Play','Play  ▶',()=>{keep();showMap();say('home')},'play')
+ }
+ function keep(){try{localStorage.setItem('outfit1-'+profile,JSON.stringify(island.style))}catch{}}
+ function loadStyle(){
+  draft=local[profile+'draft']||{};book=local[profile]||[]
+  island.style=profile==='duck'?[0,0,1]:[1,2,2]
+  try{
+   book=JSON.parse(localStorage.getItem('dd1-'+profile)||'null')||book
+   const old=JSON.parse(localStorage.getItem('outfit1-'+profile))
+   if(old?.length===3&&swatches[old[1]])island.style=old
+  }catch{}
+ }
+ function profiles(){profile='duck';loadStyle();closet()}
+ function project(el,v,lift){
+  const p=v.clone();p.y+=lift;p.project(w.camera)
+  el.style.left=(p.x+1)*50+'%';el.style.top=(1-p.y)*50+'%'
+  el.hidden=p.z>1||p.z< -1||Math.abs(p.x)>.94||Math.abs(p.y)>.88
+ }
+ function visit(s){
+  if(s==='match')match()
+  else if(s==='draw')paint('draw')
+  else if(s==='gallery')gallery()
+  else if(s==='ocean')ocean()
+  else outing(s)
+ }
+ function showMap(wide=false){
+  show(wide?'atlas':'map');island.cancel()
+  const p=btn(ui,'Customize',art(profile),closet,'profile')
+  p.style.background=swatches[island.style[1]]
+  btn(ui,wide?'Back':'Map',wide?'↩':'🗺️',()=>showMap(!wide),'atlas')
+  for(const [name,[pic,label,x,z]] of Object.entries(stops)){
+   let el=btn(ui,label,'<span>'+pic+'</span><b>'+label+'</b>',()=>{if(wide)showMap();island.go(name)},'pin')
+   markers.push({el,v:new T.Vector3(x,w.height(x,z),z),name})
+  }
+  if(!wide){
+   const social=node('div',ui,'social')
+   btn(social,'Wave','👋',()=>island.emote('wave'))
+   btn(social,'Heart','💗',()=>island.emote('heart'))
+   const pad=node('div',ui,'padwalk')
+   for(let [k,n,ic] of [['w','Up','Up'],['a','Left','Back'],['s','Down','Down'],['d','Right','Go']]){
+    let button=btn(pad,n,icon(ic),()=>{},'dir-'+k)
+    button.onpointerdown=e=>{button.setPointerCapture(e.pointerId);keys[k]=true}
+    button.onlostpointercapture=()=>keys[k]=false
+   }
+  }
+  if(island.online)peerButton=btn(ui,'Find friend','…',()=>{if(island.peer){if(wide)showMap();island.go('friend')}},'friend')
+ }
+ function hud(){
+  if(screen!=='map'&&screen!=='atlas')return
+  const wide=screen==='atlas'
+  for(let {v,el} of markers){
+   project(el,v,wide?1.2:1.7)
+   if(!wide&&v.distanceTo(island.pos)>10)el.hidden=true
+  }
+  if(peerButton){
+   const peer=island.peer
+   const label=peer?(peer.style[0]?'🦊':'🐥')+'  '+(stops[peer.place]?'→ '+stops[peer.place][0]:'2 / 2'):island.full?'Full':island.connected?'1 / 2':'…'
+   if(peerButton.textContent!==label)peerButton.textContent=label
+  }
+ }
+ function shared(s,row){
+  const pond=s==='pond',buttons=[]
+  let again,old=''
+  for(let j=0;j<3;j++)buttons.push(tile(row,(pond?'Bread ':'Seed ')+(j+1),pond?'🍞':'🌱',()=>island.action(s,j)))
+  stepUI=d=>{
+   const hits=d.games[s],signature=hits.join()
+   if(old===signature)return
+   old=signature
+   buttons.forEach((b,i)=>{
+    b.disabled=hits.includes(i)
+    b.innerHTML=(b.disabled?(pond?art('duck'):'🌻'):(pond?'🍞':'🌱'))+'<b>'+(b.disabled?hits.indexOf(i)+1:i+1)+'</b>'
+   })
+   if(hits.length)say(['one','two','three'][hits.length-1])
+   if(hits.length===3&&!again)again=tile(row,'Again','↻',()=>island.action(s,-1))
+   if(hits.length!==3&&again){again.remove();again=null}
+  }
+  if(island.data)stepUI(island.data)
+ }
+ function together(box,row){
+  const cards=[];let again,last=''
+  for(let i=0;i<6;i++)cards.push(btn(row,'Card '+(i+1),'?',()=>island.action('match',i),'tile'))
+  stepUI=d=>{
+   const hits=d.games.match,signature=hits.join()+':'+d.miss
+   if(signature===last)return
+   last=signature
+   cards.forEach((b,i)=>{
+    const j=hits.indexOf(i)
+    b.innerHTML=j<0?'?':art(animals[d.deck[i]])
+    b.disabled=j>=0||d.miss
+    b.classList.toggle('won',j>=0&&j<hits.length-(d.miss?2:hits.length%2))
+   })
+   if(hits.length===6&&!d.miss&&!again){say('yay');again=btn(box,'Again','↻ Again',()=>island.action('match',-1),'save')}
+   if(hits.length<6&&again){again.remove();again=null}
+  }
+  if(island.data)stepUI(island.data)
  }
  const blooms=new T.Group();w.scene.add(blooms)
  const orb=new T.SphereGeometry(1,14,10)
@@ -96,9 +204,10 @@ export function kids({w,select,whistle,keys,icons}){
    return
   }
   if(s==='train'){
-   tile(row,'Ride','🚂',()=>select('Ride'));tile(row,'Whistle','🎺',()=>{if(!muted)whistle()})
+   tile(row,'Ride','🚂',()=>select('Ride'));tile(row,'Whistle','🎺',()=>{if(!muted)whistle();island.action('whistle')})
    tile(row,'Watch','👀',()=>select('Follow'));return
   }
+  if(island.online&&!island.full)return shared(s,row)
   const pond=s==='pond';if(!pond)blooms.clear()
   let total=0
   for(let j=0;j<3;j++){
@@ -159,6 +268,7 @@ export function kids({w,select,whistle,keys,icons}){
  function match(){
   show('match');say('match')
   const box=panel('Find a pair'),row=node('div',box,'pairs')
+  if(island.online&&!island.full)return together(box,row)
   let deck=animals.slice(0,3);deck=deck.concat(deck)
   for(let i=5;i;i--){let j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
   let first=null,lock=false,count=0
@@ -173,8 +283,14 @@ export function kids({w,select,whistle,keys,icons}){
    },'tile')
   }
  }
- window.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopImmediatePropagation();profile?showMap():profiles()}else if(screen!=='walk'||!['w','a','s','d'].includes(e.key.toLowerCase()))e.stopImmediatePropagation()},true)
+ window.addEventListener('keydown',e=>{
+  e.stopImmediatePropagation()
+  const k=e.key.toLowerCase()
+  if(k==='escape'){showMap();return}
+  if(screen==='map'&&['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){keys[k]=true;e.preventDefault()}
+ },true)
+ island=w.island=adventure(w,keys,page,visit,showMap,signal,receive)
+ w.hud=hud
  w.auto=false;w.cycle=false;w.hour=10;profiles()
- return ()=>screen
+ return page
 }
-

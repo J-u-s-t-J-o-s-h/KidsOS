@@ -1,0 +1,77 @@
+"""One small, ephemeral household island. Never receive names, text or artwork."""
+import json
+import random
+import re
+import time
+from threading import Lock
+
+lock = Lock()
+players = {}
+start = time.monotonic()
+deck = [0, 1, 2] * 2
+random.shuffle(deck)
+games = {"garden": [], "pond": [], "match": []}
+rounds = {key: 0 for key in games}
+miss_until = 0
+places = {"atlas", "map", "garden", "pond", "match", "train", "ocean", "draw", "gallery", "paint", "closet", "profiles"}
+
+
+def update(d):
+    global miss_until
+    uid, pos, style, place = (d[k] for k in ("id", "pos", "style", "place"))
+    seq, actions = d["seq"], d["actions"]
+    if not (isinstance(uid, str) and re.fullmatch("[a-f0-9]{24}", uid)
+            and isinstance(pos, list) and len(pos) == 3
+            and all(type(v) in (int, float) and abs(v) <= 50 for v in pos)
+            and isinstance(style, list) and len(style) == 3
+            and all(type(v) is int and 0 <= v < lim for v, lim in zip(style, (2, 6, 4)))
+            and place in places and type(seq) is int and 0 <= seq < 2**40
+            and isinstance(actions, list) and len(actions) <= 12
+            and all(isinstance(a,list) and len(a)==3 and a[0] in (*games,'wave','heart','whistle')
+                    and type(a[1]) is int and type(a[2]) is int for a in actions)):
+        raise ValueError
+    now = time.monotonic()
+    for k in list(players):
+        if now-players[k]['seen'] > 8:
+            del players[k]
+    if uid not in players:
+        if len(players)>=2:
+            return {"full":True}
+        players[uid] = dict(seq=-1, signal="", stamp=-10, slot=min({0,1}-{p['slot'] for p in players.values()}))
+    me = players[uid]
+    me.update(pos=pos, style=style, place=place, seen=now)
+    cards = games["match"]
+    if miss_until and now >= miss_until:
+        del cards[-2:]
+        miss_until = 0
+    if seq > me["seq"]:
+        me["seq"] = seq
+        for name,i,r in actions:
+            if name in ("wave","heart","whistle"):
+                me.update(signal=name,stamp=now)
+                continue
+            if place != name or r != rounds[name]:
+                continue
+            hits = games[name]
+            size = 6 if name=="match" else 3
+            if i==-1 and len(hits)==size and not (name=="match" and miss_until):
+                hits.clear()
+                rounds[name]+=1
+                if name=="match":
+                    random.shuffle(deck)
+            elif 0 <= i < size and i not in hits:
+                if name=="match":
+                    if miss_until:
+                        continue
+                    cards.append(i)
+                    if len(cards)%2==0 and deck[cards[-1]]!=deck[cards[-2]]:
+                        miss_until=now+1.55
+                else:
+                    hits.append(i)
+    peer = next((p for k,p in players.items() if k!=uid and p["place"] not in ("profiles","closet")),None)
+    return dict(time=now-start, slot=me["slot"], peer=peer, games=games, rounds=rounds, deck=deck, miss=bool(miss_until))
+
+
+def exchange(raw):
+    with lock:
+        return json.dumps(update(json.loads(raw)),allow_nan=False).encode()

@@ -41,3 +41,24 @@ body.child>nav, body.child>aside,body.child>#skip,body.child>#touch,body.child>#
 #kids .dock>button:not(.tile){width:10vmin;height:10vmin}
 #kids .dock>button svg:not(.picture){width:6vmin;height:6vmin}
 @media(max-aspect-ratio:1/1){#kids .dock .tile{width:20vw;height:21vw}#kids .panel{max-width:97vw}#kids .sheet{width:86vw;height:40vh}#kids .sheet svg{max-height:38vh}#kids .colors{gap:1vw}#kids .swatch{width:8vw;height:8vw}#kids .actions button{padding:9px}}
+#kids[data-page=closet] .panel{left:74%;width:min(43vw,490px);padding:3vmin}
+#kids[data-page=closet] h1{font-size:clamp(18px,3.6vmin,36px)}
+#kids .animalChoice{width:14vmin;height:12vmin;padding:2px}
+#kids .choices{gap:1.15vmin;margin:3.4vmin 0}
+#kids .choice{width:min(5.3vw,5.6vmin);height:min(5.3vw,5.6vmin);padding:0;box-shadow:0 3px #bb8652}
+#kids .picked{outline:4px solid #165855}
+#kids .hat{font-size:4vmin;padding:0;width:7.7vmin;height:7.7vmin}
+#kids .play{margin:auto;background:#147c69;color:white;font-size:3.6vmin;padding:1.4vmin 5vmin}
+#kids .play:hover:not(:disabled),#kids .save:hover:not(:disabled){background:#136854}
+#kids .pin{position:absolute;translate:-50% -80%;padding:5px 11px;flex-direction:column;gap:0;border-radius:22px;font-size:clamp(12px,1.8vmin,20px);background:#fff8dcf5}
+#kids .pin:after{content:'';position:absolute;bottom:-12px;border:7px solid transparent;border-top-color:#fff8dc}
+#kids .pin span{font-size:clamp(22px,4.2vmin,50px)}
+#kids .atlas,#kids .friend{position:absolute;top:3vh;font-size:26px;left:104px;padding:10px 14px}
+#kids .friend{left:auto;right:105px;font-size:21px}
+#kids .padwalk{position:absolute;bottom:4vh;left:3vw;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#kids .padwalk button,#kids .social button{width:clamp(50px,8.5vmin,82px);height:clamp(50px,8.5vmin,82px);font-size:clamp(26px,4vmin,43px);padding:0;background:#fff7dcde}
+.dir-w{grid-column:2}.dir-a{grid-row:2}.dir-s{grid-row:2}.dir-d{grid-row:2}
+#kids .social{position:absolute;bottom:4vh;right:3vw;display:flex;gap:12px}
+#kids .bubble{pointer-events:none;position:absolute;translate:-50% -100%;font-size:6vmin;background:white;padding:5px 10px;border-radius:30px;animation:hello 1.9s both}
+@keyframes hello{0%{scale:.1}20%{scale:1.15}80%{opacity:1}100%{opacity:0;transform:translateY(-40px)}}
+@media(max-aspect-ratio:1/1){#kids[data-page=closet] .panel{width:86vw;left:50%;top:72%}#kids .friend{right:84px;font-size:16px}#kids .atlas{left:84px}#kids .profile{width:58px;height:54px}}
