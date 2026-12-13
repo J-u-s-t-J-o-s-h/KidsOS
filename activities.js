@@ -1,3 +1,4 @@
+import {storeView,fishing} from './outdoors.js'
 import {aquarium,adoption} from './habitats.js'
 import * as T from 'three'
 import {actor} from './adventure.js'
@@ -45,7 +46,7 @@ export function activities(w,screen){
    el.style.width=el.style.height=Math.max(38,innerHeight*size/(2*d*Math.tan(w.camera.fov*Math.PI/360)))+'px'
   }
  }
- w.stage={pin,tank(list){frame=aquarium(stage,list,w)},adopt(recipe){
+ w.stage={pin,shop(){frame=storeView(w)},fish(...args){frame=fishing(stage,w,...args)},tank(list){frame=aquarium(stage,list,w)},adopt(recipe){
   clear(stage);frame=adoption(stage,recipe)
  },reset(){
   w.stage.feed=null
@@ -89,7 +90,7 @@ export function activities(w,screen){
   games[name]=data
  },camera(dt,eye,aim){
   const s=screen()
-  if(!['sky','picnic','match','ocean','gallery','paint','pond','garden','aquarium','adopt'].includes(s))return false
+  if(!['sky','picnic','match','ocean','gallery','paint','pond','garden','aquarium','adopt','shop','fishing'].includes(s))return false
   if(last!==s){
    last=s
    if(s==='sky')frame=sky()

@@ -235,7 +235,7 @@ onkeyup=e=>keys[e.key.toLowerCase()]=false;onblur=()=>{for(let k in keys)keys[k]
 if(isKids){
  document.body.classList.add('child')
  const screen=kids({w,select,whistle,keys,icons})
- canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);if(screen()==='map')w.island.tap(e.clientX,e.clientY);else if(screen()==='aquarium')w.stage.feed?.(e.clientX)}
+ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);if(screen()==='map')w.island.tap(e.clientX,e.clientY);else if(screen()==='aquarium')w.feedTank?.(e.clientX)}
  canvas.onpointermove=null;canvas.onpointerup=null;canvas.onwheel=null
  window.childPage=screen
  frame(0,true)

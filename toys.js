@@ -98,14 +98,15 @@ function sketch(parent,url){
 }
 export function companions(w,screen){
  const root=group(w.scene)
- let last
+ let last,previousPage
  w.update.push((t,dt)=>{
   const s=screen()
+  if((s==='gallery')!==(previousPage==='gallery')){previousPage=s;refresh(last)}
   root.visible=['map','gallery','pond','ocean'].includes(s)
   if(!root.visible)return
   const p=w.island.pos
   root.children.forEach((m,i)=>{
-   m.visible=s==='gallery'||!!m.userData.doodle
+   m.visible=s==='gallery'||!!m.userData.flying
    if(!m.visible)return
    if(s==='gallery'){
     const offset=i-(root.children.length-1)/2
@@ -124,13 +125,13 @@ export function companions(w,screen){
   })
  })
  w.pets=root
- return book=>{
-  if(last===book)return
+ function refresh(book=[]){
   last=book;clear(root)
-  for(const {n,v} of book.slice(0,3)){
+  for(const {n,v,fly} of (screen()==='gallery'?book:book.filter(a=>a.n==='draw'&&a.fly)).slice(0,3)){
    const pet=n==='draw'?sketch(root,v):animal(root,n,v)
-   pet.userData.doodle=n==='draw';pet.scale.setScalar(.74)
+   pet.userData.flying=fly;pet.userData.doodle=n==='draw';pet.scale.setScalar(.74)
    pet.position.copy(w.island.pos);pet.position.y+=1
   }
  }
+ return refresh
 }

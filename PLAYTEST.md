@@ -28,7 +28,7 @@ Build a walk-in cinema on the island. Use a parent-selected Jellyfin library and
 
 Camera cycles through four distances and heights. Walk over the planks on the low footbridge. Railway bridge rails block passage. Walkers wait for the train and return to their last safe point if a moving car reaches them. There is no damage. The map shows rescues, picnic orders, pairs, flowers and feedings for this browser. Use different browser profiles for separate scores. Opening a different address or clearing browser data creates a separate identity.
 
-Tap the 3D animals near the pier to color. Wide screens show a live 3D preview. Saving a picture adds a companion to the gallery. Recent sketches follow you while colored ocean animals live in the aquarium. Freehand strokes become voxel sculptures. Artwork stays local, so the other player cannot see these pets.
+Tap the 3D animals near the pier to color. Wide screens show a live 3D preview. Saving a picture adds a companion to the gallery. Sketches only follow you when enabled in the gallery while colored ocean animals live in the aquarium. Freehand strokes become voxel sculptures. Artwork stays local, so the other player cannot see these pets.
 
 On the computer running the game, open http://127.0.0.1:8174/ for the dashboard. The admin port is always the game port plus one. No password is set. Only users on this computer can reach the controls. The dashboard pauses connected clients, changes the island sky and light, lists scores and downloads a backup. It cannot control standalone files.
 
@@ -46,3 +46,13 @@ Choose Pets to customize a puppy, kitten or rabbit, or roll the dice. Adopt repl
 In Family controls, Stop closes both LAN game listeners. Start opens them again. Restart cycles both listeners and clears active connections, preserving saved rounds and settings. The host process and loopback dashboard stay up, so restarting this way does not reload Python code. Leave the host process running for dashboard access. To change Python code or restore files, exit the host process completely. Open clients automatically retry. Use Pause for short breaks.
 
 Run python test_admin.py, python test_habitats.py and python test_restart.py to exercise the new UI, persistence and port lifecycle using isolated test servers.
+
+## Fishing and collecting
+
+Gallery keeps existing drawings. Tap Fly under a sketch to bring it into the world, tap Flying to put it back, or use Hide all. Up to three can fly per explorer. Artwork, selected drawings and aquarium colors remain on the original browser.
+
+Choose Fishing on the south beach. A friend can join by tapping the friend button. Tap Cast, wait for the nibble, then Reel and Release. There is no time limit. With a populated aquarium, the first catch of each trip is one of your own animals. Later casts have a 45 percent chance of a custom catch. The other player sees the species with standard colors. Fishing never consumes food or removes animals from the tank.
+
+Each browser starts with three scoops. Walk over the golden acorns, tap one to approach it, or use Find acorns at the striped shop. Trade two for six scoops. A successful duck or aquarium feeding uses one scoop from the same bag. Each player's balance and catch count appear in Family controls. On the LAN they are included in the game save. Standalone play keeps a separate browser bag.
+
+Run python test_inventory.py and python test_outdoors.py to check inventory and the two-player boat.

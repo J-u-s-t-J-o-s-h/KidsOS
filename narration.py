@@ -32,6 +32,14 @@ lines = dict(
     adopt="Pick a little buddy! Choose a color and a collar.",
     adopted="Your new buddy is ready! Let's go exploring!",
     drawtips="Pick a brush, or tap a picture to start drawing!",
+    fishing="Hop aboard! Tap the fishing pole to cast.",
+    bite="A nibble! Reel it in!",
+    friendfish="Look! You made this little friend!",
+    release="Back to the sea!",
+    shop="Bring me two acorns, and I'll give you six scoops of food!",
+    trade="Six scoops! Let's feed our friends!",
+    empty="Out of food? Let's visit the shop!",
+    acorn="Walk over the golden acorns to pick them up!",
     ocean="Pick a sea friend to color!",
 )
 if __name__ == "__main__":

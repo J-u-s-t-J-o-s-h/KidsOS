@@ -95,6 +95,7 @@ export function actor(){
 }
 
 export const stops={
+ shop:['🏪','Shop',2,18],fishing:['🎣','Fishing',2,26],
  aquarium:['🐠','Aquarium',20,22],adopt:['🐾','Pets',-19,1],
  ...(location.protocol==='http:'?{sky:['🎈','Sky',-12,18],picnic:['🍓','Picnic',20,13]}:{}),
  garden:['🌻','Garden',14,19.7],train:['🚂','Train',6,15.6],pond:['🦆','Ducks',.5,.5],
@@ -110,14 +111,14 @@ export function adventure(w,keys,screen,visit,back,showSignal,receive){
  const send=[],id=Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('')
  let profile=id
  try{profile=localStorage.explorerId||id;localStorage.explorerId=profile}catch{}
- state.view=0
+ state.view=0;state.line=-1
  state.action=(name,i=0)=>{if(online&&send.length<12)send.push([name,i,state.rounds[name]||0])}
  state.emote=name=>{waveEnd=clock()+1.8;showSignal(name,false);state.action(name)}
  async function sync(){
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),2400)
   try{
    pending??={seq:++seq,actions:send.splice(0,12)}
-   const r=await fetch('/island',{method:'POST',headers:{'Content-Type':'application/json'},signal:ctrl.signal,body:JSON.stringify({id,profile,style:state.style,place:screen(),pos:[pos.x,pos.z,heading],...pending})})
+   const r=await fetch('/island',{method:'POST',headers:{'Content-Type':'application/json'},signal:ctrl.signal,body:JSON.stringify({id,profile,line:state.line,style:state.style,place:screen(),pos:[pos.x,pos.z,heading],...pending})})
    if(!r.ok)throw Error()
    let d=await r.json();pending=null;state.full=!!d.full
    if(d.full)throw Error()
@@ -228,6 +229,7 @@ export function adventure(w,keys,screen,visit,back,showSignal,receive){
   for(let k=end;k!==q[0];k=parent[k])route.push(point(k))
   state.goal=point(end)
  }
+ state.walk=walk
  state.go=name=>{
   if(name==='friend'&&state.peer){
    const [x,z]=state.peer.pos
@@ -237,6 +239,7 @@ export function adventure(w,keys,screen,visit,back,showSignal,receive){
  }
  state.cancel=()=>{route=[];destination='';state.goal=null}
  state.tap=(x,y)=>{
+  if(w.pickNut?.(x,y))return
   ray.setFromCamera({x:2*x/innerWidth-1,y:1-2*y/innerHeight},w.camera)
   if(friend.root.visible&&ray.intersectObject(friend.root,true).length){state.emote('heart');return}
   const hit=ray.intersectObject(w.ground)[0]

@@ -15,7 +15,8 @@ random.shuffle(deck)
 games = {"garden": [], "pond": [], "match": []}
 rounds = {key: 0 for key in (*games, *teams)}
 miss_until = 0
-places = {*teams, "aquarium", "adopt", "atlas", "map", "garden", "pond", "match", "train", "ocean", "draw", "gallery", "paint", "closet", "profiles"}
+acorns = json.loads(Path(__file__).with_name("acorns.json").read_text())
+places = {*teams, "shop", "fishing", "aquarium", "adopt", "atlas", "map", "garden", "pond", "match", "train", "ocean", "draw", "gallery", "paint", "closet", "profiles"}
 
 
 settings = dict(paused=False, weather=0, hour=10)
@@ -72,15 +73,16 @@ def update(d):
     profile = d.get("profile", uid)
     if not isinstance(profile, str) or not re.fullmatch("[a-f0-9]{24}",profile):
         raise ValueError
+    line = d.get("line",-1)
     seq, actions = d["seq"], d["actions"]
-    if not (isinstance(uid, str) and re.fullmatch("[a-f0-9]{24}", uid)
+    if not (type(line) is int and -1<=line<=4 and isinstance(uid, str) and re.fullmatch("[a-f0-9]{24}", uid)
             and isinstance(pos, list) and len(pos) == 3
             and all(type(v) in (int, float) and abs(v) <= 50 for v in pos)
             and isinstance(style, list) and len(style) == 3
             and all(type(v) is int and 0 <= v < lim for v, lim in zip(style, (5, 8, 7)))
             and place in places and type(seq) is int and 0 <= seq < 2**40
             and isinstance(actions, list) and len(actions) <= 12
-            and all(isinstance(a,list) and len(a)==3 and a[0] in (*games,*teams,'wave','heart','whistle')
+            and all(isinstance(a,list) and len(a)==3 and a[0] in (*games,*teams,'pick','trade','feed','catch','wave','heart','whistle')
                     and type(a[1]) is int and type(a[2]) is int for a in actions)):
         raise ValueError
     now = time.monotonic()
@@ -97,7 +99,10 @@ def update(d):
     record = profiles.setdefault(profile, dict(number=len(profiles)+1, scores={},style=style))
     if place != "closet":
         record["style"] = style
-    me.update(profile=profile, pos=pos, style=style, place=place, seen=now)
+    bag = record.setdefault("bag", dict(food=3,nuts=0,picked=[],caught=0))
+    me.update(line=line,profile=profile, pos=pos, style=style, place=place, seen=now)
+    if line < 1:
+        me["landed"] = False
     cards = games["match"]
     if miss_until and now >= miss_until:
         del cards[-2:]
@@ -107,6 +112,29 @@ def update(d):
         for name,i,r in ([] if settings["paused"] else actions):
             if name in ("wave","heart","whistle"):
                 me.update(signal=name,stamp=now)
+                continue
+            if name == "pick":
+                if place == "map" and 0 <= i < len(acorns) and i not in bag["picked"]:
+                    x,z = acorns[i]
+                    if (x-pos[0])**2+(z-pos[1])**2 <= 1.6**2:
+                        bag["picked"].append(i)
+                        bag["nuts"] += 1
+                continue
+            if name == "trade":
+                if place == "shop" and bag["nuts"] >= 2:
+                    bag["nuts"] -= 2
+                    bag["food"] += 6
+                    bag["picked"].clear()
+                continue
+            if name == "feed":
+                if place == "aquarium" and bag["food"] > 0:
+                    bag["food"] -= 1
+                    record["scores"]["aquarium"] = record["scores"].get("aquarium",0)+1
+                continue
+            if name == "catch":
+                if place == "fishing" and 1 <= line <= 4 and not me.get("landed"):
+                    bag["caught"] += 1
+                    me["landed"] = True
                 continue
             if place != name or r != rounds[name]:
                 continue
@@ -134,6 +162,10 @@ def update(d):
                     elif len(cards)%2==0:
                         reward(name,"pairs")
                 else:
+                    if name == "pond":
+                        if bag["food"] <= 0:
+                            continue
+                        bag["food"] -= 1
                     hits.append(i)
                     reward(name,name)
     peer = next((p for k,p in players.items() if k!=uid and p["place"] not in ("profiles","closet")),None)

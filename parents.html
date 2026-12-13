@@ -62,6 +62,7 @@ async function refresh(){
  const a=document.createElement('article'),b=document.createElement('b'),s=document.createElement('span')
  b.textContent='Explorer '+r.number+' · '+['Duck','Fox','Bunny','Bear','Cat'][r.style[0]]+' · '+r.place
  s.textContent=['Rescues','Picnics','Pairs','Flowers','Feedings'].map((n,i)=>n+' '+(r.scores[['sky','picnic','pairs','garden','pond'][i]]||0)).join('   /   ')
+ if(r.bag)s.textContent+='   /   Fish caught '+r.bag.caught+'   /   Acorns '+r.bag.nuts+'   /   Food '+r.bag.food
  a.append(b,document.createElement('br'),s);$('#rows').append(a)
  }
  if(!d.rows.length)$('#rows').textContent='Waiting for the first explorer.'

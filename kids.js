@@ -1,3 +1,4 @@
+import {outdoors} from './outdoors.js'
 import {workshop} from './workshop.js'
 import {petWalk,fur,collars,landmarks} from './habitats.js'
 import {activities} from './activities.js'
@@ -45,6 +46,8 @@ export function kids({w,select,whistle,keys,icons}){
  function icon(n){return '<svg viewBox="0 0 24 24"><path d="'+icons[n]+'"/></svg>'}
  function tile(p,name,graphic,fn){return btn(p,name,graphic+'<b>'+name+'</b>',fn,'tile')}
  function show(s,mode='Home'){
+  if(island)island.line=-1
+  w.feedTank=null
   w.stage?.reset();screen=s;stepUI=()=>{};markers=[];peerButton=null;select(mode);ui.replaceChildren();ui.dataset.page=s
   for(let k of Object.keys(keys))keys[k]=false
   if(!['map','atlas','closet'].includes(s))btn(ui,'Home',icon('Back')+'Island',()=>showMap(),'home')
@@ -67,11 +70,62 @@ export function kids({w,select,whistle,keys,icons}){
   place()
  }
  const pause=document.createElement('div');pause.id='familyPause';pause.hidden=true;pause.textContent='🌙  Break time';document.body.append(pause)
+ let bag={nuts:0,food:3,picked:[],caught:0},meter=null,wasSynced=false
+ try{bag=JSON.parse(localStorage.getItem('basket1'))||bag}catch{}
+ const solo=()=>!island.online||island.full
+ function refreshBag(){
+  if(meter?.isConnected)meter.textContent='🌰 '+bag.nuts+'    🥣 '+bag.food
+  if(screen==='shop'){
+   const trade=ui.querySelector('[aria-label="Trade"]')
+   if(trade)trade.disabled=bag.nuts<2
+  }
+ }
+ function spend(name,i=0){
+  if(!solo()){island.action(name,i);return}
+  if(name==='pick'&&!bag.picked.includes(i)){
+   bag.nuts++;bag.picked.push(i);say(bag.nuts===1?'one':'two');trail.advance()
+  }else if(name==='trade'&&bag.nuts>=2){
+   bag.nuts-=2;bag.food+=6;bag.picked=[];say('trade')
+  }else if(name==='catch')bag.caught++
+  else if(name==='feed'&&bag.food>0)bag.food--
+  try{localStorage.setItem('basket1',JSON.stringify(bag))}catch{}
+  refreshBag()
+ }
+ function counter(){
+  meter=btn(ui,'Food bag','',()=>{if(screen==='shop')hunt();else travel('shop')},'bag')
+  refreshBag()
+ }
+ function travel(place){showMap();island.go(place)}
+ function hunt(){showMap();say('acorn');trail.guide()}
+ function shop(){
+  show('shop');w.stage.shop();say('shop')
+  const row=node('div',ui,'dock market')
+  btn(row,'Find acorns','🔎 🌰',hunt)
+  btn(row,'Trade','🌰🌰 → 🥣 × 6',()=>spend('trade'),'save')
+  btn(row,'Go to ducks','🦆',()=>travel('pond'))
+  btn(row,'Go to aquarium','🐠',()=>travel('aquarium'))
+  counter()
+ }
+ function hasFood(){
+  if(bag.food>0)return true
+  say('empty')
+  if(!ui.querySelector('.refill'))btn(ui,'Get food','🏪  Get food',()=>travel('shop'),'refill')
+  return false
+ }
  function receive(d){
   if(d.settings?.paused)pause.textContent='🌙  Break time'
   pause.hidden=!d.settings?.paused
   ui.inert=!pause.hidden
   if(island.paused)return
+  if(d.stats?.bag){
+   const old=bag;bag=d.stats.bag
+   if(wasSynced&&bag.nuts>old.nuts&&screen==='map'){
+    say(bag.nuts===1?'one':bag.nuts===2?'two':'yay');trail.advance()
+   }
+   if(wasSynced&&bag.food>old.food&&screen==='shop')say('trade')
+   if(screen==='aquarium'&&bag.food<old.food)w.stage.feed?.(tankX)
+   wasSynced=true;refreshBag()
+  }
   const garden=d.rounds.garden+'-'+d.games.garden.join()
   if(garden!==lastGarden){blooms.clear();d.games.garden.forEach(grow);lastGarden=garden}
   const pond=d.rounds.pond+'-'+d.games.pond.join()
@@ -120,6 +174,10 @@ export function kids({w,select,whistle,keys,icons}){
    stepUI=teamGame({ui,s,island,say,art,btn,node,w})
    if(island.data)stepUI(island.data)
   }
+  else if(s==='shop')shop()
+  else if(s==='fishing'){
+   show('fishing');w.stage.fish(reef,ui,btn,node,say,()=>spend('catch'))
+  }
   else if(s==='aquarium')tank()
   else if(s==='adopt')adopt()
   else if(s==='match')match()
@@ -147,6 +205,7 @@ export function kids({w,select,whistle,keys,icons}){
    }
   }
   if(!wide){
+   counter()
    btn(ui,'Camera','📷 '+(island.view+1),e=>{island.view=(island.view+1)%4;e.currentTarget.textContent='📷 '+(island.view+1)},'viewChoice')
    const social=node('div',ui,'social')
    btn(social,'Wave','👋',()=>island.emote('wave'))
@@ -179,7 +238,7 @@ export function kids({w,select,whistle,keys,icons}){
  function shared(s,row){
   const pond=s==='pond',buttons=[]
   let again,old=''
-  for(let j=0;j<3;j++)buttons.push(tile(row,(pond?'Bread ':'Seed ')+(j+1),pond?'🍞':'🌱',()=>island.action(s,j)))
+  for(let j=0;j<3;j++)buttons.push(tile(row,(pond?'Bread ':'Seed ')+(j+1),pond?'🍞':'🌱',()=>{if(!pond||hasFood())island.action(s,j)}))
   stepUI=d=>{
    const hits=d.games[s],signature=hits.join()
    if(old===signature)return
@@ -250,6 +309,7 @@ export function kids({w,select,whistle,keys,icons}){
    tile(row,'Ride','🚂',()=>select('Ride'));tile(row,'Whistle','🎺',()=>{if(!muted)whistle();island.action('whistle')})
    tile(row,'Watch','👀',()=>select('Follow'));return
   }
+  if(s==='pond')counter()
   if(island.online&&!island.full){
    shared(s,row);w.stage.plots(ui,s==='pond');return
   }
@@ -258,7 +318,7 @@ export function kids({w,select,whistle,keys,icons}){
   for(let j=0;j<3;j++){
    const b=tile(row,pond?'Bread '+(j+1):'Seed '+(j+1),pond?'🍞':'🌱',()=>{
     if(b.disabled)return
-    if(pond)w.feed(-7+2*j,-5)
+    if(pond){if(!hasFood())return;spend('feed');w.feed(-7+2*j,-5)}
     else{
      grow(j);for(let a=0;a<40;a++)if(w.plant(12+j*1.9+Math.sin(a)*.6,18+Math.floor(a/6)*.18,'flower'))break
     }
@@ -273,15 +333,23 @@ export function kids({w,select,whistle,keys,icons}){
   try{localStorage.setItem(key+profile,JSON.stringify(value))}
   catch{const note=node('div',document.body,'saveWarning');note.textContent='Storage full. This change is only saved until you close the tab.';setTimeout(()=>note.remove(),6000)}
  }
+ let tankX=0
  function tank(i=0){
   show('aquarium')
   if(!i)say(reef.length?'aquarium':'ocean')
   const pages=Math.max(1,Math.ceil(reef.length/8)),row=node('div',ui,'dock')
   w.stage.tank(reef.slice(i*8,i*8+8))
+  counter()
+  let lastFeed=-2000
+  w.feedTank=x=>{
+   if(!reef.length||performance.now()-lastFeed<1100||!hasFood())return
+   lastFeed=performance.now();tankX=x;spend('feed')
+   if(solo())w.stage.feed(x)
+  }
   node('div',ui,'title3d').textContent=reef.length?'My aquarium  ·  '+reef.length:'Color your first sea friend!'
   if(pages>1)btn(row,'Previous reef','◀',()=>tank((i+pages-1)%pages))
   btn(row,'Color a friend','🎨  Color',ocean)
-  if(reef.length)btn(row,'Feed','🫧  Feed',()=>w.stage.feed(innerWidth/2),'save')
+  if(reef.length)btn(row,'Feed','🫧  Feed',()=>w.feedTank(innerWidth/2),'save')
   if(pages>1)btn(row,'Next reef','▶',()=>tank((i+1)%pages))
  }
  function adopt(){
@@ -349,12 +417,31 @@ export function kids({w,select,whistle,keys,icons}){
   show('gallery');say('gallery')
   const box=panel('My gallery'),rail=node('div',box,'row rail')
   const galleryActions=node('div',box,'row')
+  if(book.some(a=>a.n==='draw'))btn(galleryActions,'Hide all drawings','Hide all',()=>{
+   book.forEach(a=>a.fly=false);persist('dd1-',book);release(book);gallery()
+  })
   if(reef.length)btn(galleryActions,'My aquarium','🐠 Aquarium',()=>tank())
   if(book.length)btn(galleryActions,'Explore with pets','▶ Explore',()=>showMap(),'save')
   if(!book.length){tile(rail,'Draw','🎨',()=>paint('draw'));tile(rail,'Ocean',art('whale'),ocean)}
   for(let [j,{n,v}] of book.entries()){
-   const el=btn(rail,'Picture '+(j+1),'',()=>paint(n,v),'tile')
-   if(n==='draw'){node('img',el,'').src=v}else if(animals.includes(n))el.innerHTML=art(n,v)
+   const item=node('div',rail,'artItem')
+   const el=btn(item,'Picture '+(j+1),'',()=>paint(n,v),'tile')
+   if(n==='draw'){
+    node('img',el,'').src=v
+    const fly=btn(item,'Fly drawing '+(j+1),'',()=>{
+     const entry=book[j]
+     if(!entry.fly&&book.filter(a=>a.fly).length>=3){
+      const oldest=book.slice().reverse().find(a=>a.fly);oldest.fly=false
+     }
+     entry.fly=!entry.fly;persist('dd1-',book);release(book)
+     rail.querySelectorAll('.fly').forEach(b=>{
+      const on=!!book[Number(b.dataset.entry)].fly
+      b.textContent=on?'✓ Flying':'＋ Fly';b.setAttribute('aria-pressed',on)
+     })
+    },'fly')
+    fly.dataset.entry=j;fly.textContent=book[j].fly?'✓ Flying':'＋ Fly'
+    fly.setAttribute('aria-pressed',!!book[j].fly)
+   }else if(animals.includes(n))el.innerHTML=art(n,v)
   }
  }
  function match(){
@@ -389,6 +476,7 @@ export function kids({w,select,whistle,keys,icons}){
   if(screen==='map'&&['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){keys[k]=true;e.preventDefault()}
  },true)
  island=w.island=adventure(w,keys,page,visit,showMap,signal,receive)
+ const trail=outdoors(w,page,()=>bag,i=>spend('pick',i))
  landmarks(w)
  const walkPet=petWalk(w,page)
  const release=companions(w,page);activities(w,page)
