@@ -95,7 +95,7 @@ export function actor(){
 }
 
 export const stops={
- ...(location.protocol==='http:'?{hangar:['🛩️','Hangar',52,-1],farm:['🚜','Farm',43,5],garage:['🛻','Garage',-37,6]}:{}),
+ ...(location.protocol==='http:'?{maze:['🌟','Maze',31,4],hangar:['🛩️','Hangar',52,-1],farm:['🚜','Farm',43,5],garage:['🛻','Garage',-37,6]}:{}),
  shop:['🏪','Shop',2,18],fishing:['🎣','Fishing',2,26],
  aquarium:['🐠','Aquarium',20,22],adopt:['🐾','Pets',-19,1],
  ...(location.protocol==='http:'?{sky:['🎈','Sky',-12,18],picnic:['🍓','Picnic',36,-9]}:{}),

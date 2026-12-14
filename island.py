@@ -1,6 +1,7 @@
 """One small, ephemeral household island. Never receive names, text or artwork."""
 import json
 import ranch
+import maze
 from teamwork import teams, play
 import random
 from pathlib import Path
@@ -17,7 +18,7 @@ games = {"garden": [], "pond": [], "match": []}
 rounds = {key: 0 for key in (*games, *teams)}
 miss_until = 0
 acorns = json.loads(Path(__file__).with_name("acorns.json").read_text())
-places = {*teams, "farm","garage","hangar", "shop", "fishing", "aquarium", "adopt", "atlas", "map", "garden", "pond", "match", "train", "ocean", "draw", "gallery", "paint", "closet", "profiles"}
+places = {*teams, "maze", "farm","garage","hangar", "shop", "fishing", "aquarium", "adopt", "atlas", "map", "garden", "pond", "match", "train", "ocean", "draw", "gallery", "paint", "closet", "profiles"}
 
 
 settings = dict(paused=False, weather=0, hour=10)
@@ -93,7 +94,7 @@ def update(d):
             and all(type(v) is int and 0 <= v < lim for v, lim in zip(style, (5, 8, 7)))
             and place in places and type(seq) is int and 0 <= seq < 2**40
             and isinstance(actions, list) and len(actions) <= 12
-            and all(isinstance(a,list) and len(a)==3 and a[0] in (*games,*teams,*ranch.actions,'pick','trade','feed','catch','wave','heart','whistle')
+            and all(isinstance(a,list) and len(a)==3 and a[0] in (*games,*teams,*ranch.actions,'maze','pick','trade','feed','catch','wave','heart','whistle')
                     and type(a[1]) is int and type(a[2]) is int for a in actions)):
         raise ValueError
     now = time.monotonic()
@@ -126,6 +127,9 @@ def update(d):
         for name,i,r in ([] if settings["paused"] else actions):
             if name in ("wave","heart","whistle"):
                 me.update(signal=name,stamp=now)
+                continue
+            if name == 'maze':
+                maze.command(me,i,r,now-start)
                 continue
             if name in ranch.actions:
                 ranch.command(me,players.values(),record,name,i,r,now-start)
@@ -187,11 +191,13 @@ def update(d):
                     reward(name,name)
     if not settings["paused"]:
         ranch.checkpoint(me,record,now-start)
+    maze.tick(me,record,now-start,settings["paused"])
     peer = next((p for k,p in players.items() if k!=uid and p["place"] not in ("profiles","closet")),None)
     save()
     if peer:
         peer = {k:v for k,v in peer.items() if k!="profile"}
-    return dict(farm=ranch.farm,race=me.get("race"),settings=settings, stats=record, time=now-start, slot=me["slot"], peer=peer, teams=teams, games=games, rounds=rounds, deck=deck, miss=bool(miss_until))
+    return dict(maze=me.get('maze'), leaders=maze.leaders(profiles) if place=='maze' else [],
+                farm=ranch.farm,race=me.get("race"),settings=settings, stats=record, time=now-start, slot=me["slot"], peer=peer, teams=teams, games=games, rounds=rounds, deck=deck, miss=bool(miss_until))
 
 
 def exchange(raw):

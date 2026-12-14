@@ -1,0 +1,16 @@
+#kids .starPanel,#kids .starHud,#kids .starPop,#kids .starKeys{position:absolute;left:50%;translate:-50% 0;color:#fff;text-align:center;white-space:pre;z-index:2}
+#kids .starPanel{top:48%;translate:-50% -50%;background:linear-gradient(150deg,#302873f5,#15163af5);border:3px solid #948aff;box-shadow:0 0 40px #874fff66;border-radius:4vmin;padding:3vmin 5vmin;max-width:92vw}
+#kids .starPanel h1{font-size:clamp(30px,7vmin,80px);color:#ffdc61;text-shadow:0 4px #ac4c53}
+#kids .starPanel button{margin:2.5vmin auto;background:#43f2dc;box-shadow:0 6px #1e8494;font-size:clamp(21px,4vmin,39px);padding:1.3vmin 6vmin}
+#kids .starBoard{border-top:1px solid #aaa7ff;padding-top:1.5vmin;max-height:24vh;overflow:auto;line-height:1.7;font-variant-numeric:tabular-nums}
+#kids .starBoard b{color:#83fff5}
+#kids .starHud{top:3vh;background:#1a124bd9;padding:1.3vmin 2vmin;border-radius:20px;font-size:clamp(15px,3vmin,31px);pointer-events:none}
+#kids .starMeter{height:7px;background:#534584;border-radius:8px;margin-top:7px}
+#kids .starMeter div{background:#56ffec;height:100%;transform-origin:left;border-radius:8px}
+#kids .starPop{top:22%;font-size:6vmin;pointer-events:none;text-shadow:0 3px #412450}
+#kids .starKeys{bottom:3.4vh;display:flex;gap:3vmin}
+#kids .starKeys[hidden]{display:none}
+#kids .starKeys button{width:clamp(68px,15vmin,150px);height:clamp(48px,10vmin,95px);font-size:5vmin;background:#2c2968;color:white;box-shadow:0 5px #11142d;border-color:#a9a1ff}
+#kids .starKeys button.selected{background:#53f3de;color:#123552;box-shadow:0 0 28px #43e3f299;border-color:#fff}
+#kids .starTouch{position:absolute;inset:16% 0 18%;touch-action:none}
+@media(max-width:690px){#kids .starHud{top:14vh}}

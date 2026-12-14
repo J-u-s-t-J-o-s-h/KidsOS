@@ -146,6 +146,7 @@ function frame(dt,snap=false){
  aim.copy(center);eye.copy(center).add(offset())
  if(mode==='Animal'&&focus.name==='Fish')eye.y=Math.min(-.42,eye.y)
  }
+ if(w.mazeView){w.mazeView.draw(dt);return}
  const walkMode=w.island?.tick(dt,eye,aim)
  const walking=w.stage?.camera(dt,eye,aim)||walkMode
  if(!walking&&!['Intro','Cave','Ride','Dive','Follow'].includes(mode))eye.y=Math.max(w.height(eye.x,eye.z)+.48,eye.y)

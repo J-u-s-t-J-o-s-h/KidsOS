@@ -64,6 +64,8 @@ class Admin(BaseHTTPRequestHandler):
                 else:
                     elapsed = time.monotonic() - getattr(game,'pause_started',time.monotonic())
                     for player in game.players.values():
+                        if player.get('maze'):
+                            player['maze']['end'] += elapsed
                         race = player.get('race')
                         if race and race['start'] is not None:
                             race['start'] += elapsed

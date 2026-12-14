@@ -13,7 +13,7 @@ export function roadY(x){
  const gap=Math.abs(hypot(x/24,(road(x)+2)/16)-1)*18
  return 3.04+.39*smooth(2.2,.6,gap)-.38*max(smooth(-22,-26,x),smooth(24,29,x))
 }
-export const reserved=(x,z)=>oval(x,z)<1.14||Math.abs(z-road(x))<3.25||(x>45&&x<62&&z>-13&&z<5)
+export const reserved=(x,z)=>hypot(x-31,z-3)<3.6||oval(x,z)<1.14||Math.abs(z-road(x))<3.25||(x>45&&x<62&&z>-13&&z<5)
 export function height(x,z){
 let r=hypot(x,z),d=radius(atan2(z,x))-r,L=hypot(x+5,z+6)
 let noise=.25*sin(x*.54+cos(z))+.16*cos(z*.71)+.07*sin(1.3*x+z)

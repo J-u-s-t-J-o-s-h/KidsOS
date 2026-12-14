@@ -26,3 +26,13 @@ Keep entries in chronological order. Append a new entry for each session. Update
 - Commit subject is "handoff-records: require progress notes and verified resume steps". No game changes or deployment. No gameplay tests needed.
 - Next action is to append a session entry before starting the next assigned task.
 - 2026-12-13 17:03 -05:00. Checked all five files for WORKLOG.md references with Select-String and ran git diff --cached --check. Both passed. No failed attempts or known blockers.
+
+## 2026-12-14 18:34 -05:00 / star-maze / Codex / dabbleduck-playtest / 10c8bad
+
+- Started from clean trees. Reviewed next-playtest delivery and coastline work at f5c6571. Keep those local. Add a 3D endless maze with server-saved high scores and exercise with temporary data.
+- maze.py and island.py now own junctions, timers, heart loss and top ten. Wired the island entrance and parent pause in adventure.js, map.js, kids.js, main.js, parents.py and parents.html. Client rendering and verification pending.
+- Built maze.js, maze.css and test_maze.py. python build.py passed. Starting two-browser test with temporary saves.
+- python -u test_maze.py passed with two profiles and real restart. Added curved passages, light trails, banking, changing wall colors and periodic forced turns. Verifying again.
+- python test_maze_rules.py, python test_inventory.py and python test_restart.py passed. The second browser run caught a null run reference in trail coloring on the welcome screen. Guarded hidden trails and rebuilt with python build.py.
+- Inspected browser captures at the start, mid-run and near a junction. The three door symbols and controls are visible at 1150x760. Physical iPad and speaker listening tests are still open.
+- Final python -u test_maze.py and git diff --cached --check passed. Backed up the household save, restarted the LAN game and verified both /health hashes against Get-FileHash LittleWorld.html and the local admin running state. Commit subject starts with star-maze. Next step is touch and sound playtesting on an iPad. Reconcile the separate next-playtest features in a later integration pass.

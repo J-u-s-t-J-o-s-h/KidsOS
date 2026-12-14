@@ -1,3 +1,4 @@
+import {mazeView,mazeGate} from './maze.js'
 import {countryside} from './ranch.js'
 import {outdoors} from './outdoors.js'
 import {workshop} from './workshop.js'
@@ -48,6 +49,7 @@ export function kids({w,select,whistle,keys,icons}){
  function tile(p,name,graphic,fn){return btn(p,name,graphic+'<b>'+name+'</b>',fn,'tile')}
  function show(s,mode='Home'){
   if(island){island.line=-1;island.drive=undefined;island.flight=undefined}
+  w.mazeView?.close();w.mazeView=null
   if(w.raceShed)w.raceShed.visible=true
   w.feedTank=null
   w.stage?.reset();screen=s;stepUI=()=>{};markers=[];peerButton=null;select(mode);ui.replaceChildren();ui.dataset.page=s
@@ -197,6 +199,7 @@ export function kids({w,select,whistle,keys,icons}){
    if(island.data)stepUI(island.data)
   }
   else if(s==='farm'){show(s);w.stage.farm(ui,btn,node,say,travel)}
+  else if(s==='maze'){show(s);w.mazeView=mazeView(w,ui,btn,node,portraits,()=>muted)}
   else if(s==='hangar'){show(s);w.stage.hangar(ui,btn,node,keys,showMap)}
   else if(s==='garage'){show(s);w.stage.garage(ui,btn,node,say,keys,travel,showMap)}
   else if(s==='shop')shop()
@@ -251,7 +254,7 @@ export function kids({w,select,whistle,keys,icons}){
   const wide=screen==='atlas'
   for(let {v,el,name} of markers){
    if(wide){
-    const coords={hangar:[88,32],garage:[12,55],adopt:[23,34],match:[28,54],sky:[29,76],shop:[41,67],fishing:[43,84],train:[51,54],ocean:[56,84],garden:[62,67],aquarium:[74,80],draw:[52,33],gallery:[63,43],pond:[39,36],farm:[84,54],picnic:[76,29]}
+    const coords={maze:[73,54],hangar:[88,32],garage:[12,55],adopt:[23,34],match:[28,54],sky:[29,76],shop:[41,67],fishing:[43,84],train:[51,54],ocean:[56,84],garden:[62,67],aquarium:[74,80],draw:[52,33],gallery:[63,43],pond:[39,36],farm:[84,54],picnic:[76,29]}
     const [x,y]=coords[name]
     el.hidden=false;el.style.left=x+'%';el.style.top=y+'%';continue
    }
@@ -497,6 +500,7 @@ export function kids({w,select,whistle,keys,icons}){
   e.stopImmediatePropagation()
   if(island.paused)return
   const k=e.key.toLowerCase()
+  if(screen==='maze'&&k!=='escape'){if(!e.repeat)w.mazeView.key(k);e.preventDefault();return}
   if(k==='escape'){showMap();return}
   if(screen==='sky'&&k.startsWith('arrow')){
    const button=ui.querySelector('[aria-label="'+e.key.slice(5)+'"]')
@@ -508,7 +512,7 @@ export function kids({w,select,whistle,keys,icons}){
  island=w.island=adventure(w,keys,page,visit,showMap,signal,receive)
  const trail=outdoors(w,page,()=>bag,i=>spend('pick',i))
  landmarks(w)
- if(island.online)countryside(w)
+ if(island.online){countryside(w);mazeGate(w)}
  const walkPet=petWalk(w,page)
  const release=companions(w,page);activities(w,page)
  w.hud=hud
