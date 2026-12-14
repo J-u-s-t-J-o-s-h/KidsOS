@@ -20,7 +20,13 @@ def test_rules():
     for _ in range(3):
         maze.command(player,run['wall'],run['step'],run['end']-.4)
         maze.tick(player,record,run['end'],False)
-    assert run['hearts']==0
+    assert run['running'] and run['score']==best and run['streak']==0
+    assert run['duration']==1.55
+    for _ in range(30):
+        maze.tick(player,record,run['end'],False)
+    assert run['running'] and run['score']==best
+    maze.command(player,-2,0,run['end'])
+    assert not run['running']
     maze.command(player,-1,0,run['end']+1)
     run=player['maze']
     safe=3-run['wall']-run['star']

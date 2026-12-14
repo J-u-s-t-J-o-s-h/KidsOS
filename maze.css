@@ -14,3 +14,6 @@
 #kids .starKeys button.selected{background:#53f3de;color:#123552;box-shadow:0 0 28px #43e3f299;border-color:#fff}
 #kids .starTouch{position:absolute;inset:16% 0 18%;touch-action:none}
 @media(max-width:690px){#kids .starHud{top:14vh}}
+#kids .mazeFinish{position:absolute;bottom:4vh;right:3vw;padding:1.3vmin 2vmin;font-size:clamp(14px,2.5vmin,24px)}
+#kids .mazeFinish[hidden]{display:none}
+@media(max-width:580px){#kids .mazeFinish{top:3vh;bottom:auto;right:22vw}}

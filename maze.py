@@ -2,16 +2,17 @@
 import random
 
 
+def layout():
+    star = random.randrange(3)
+    return star, (star + random.choice((1,2))) % 3
+
+
 def junction(run, now):
     run['step'] += 1
-    run['star'] = random.randrange(3)
-    run['wall'] = (run['star'] + random.choice((1,2))) % 3
-    # Periodic turns keep an unattended runner from earning points forever.
-    if run['step'] % 4 == 0:
-        run['wall'] = 1
-        run['star'] = random.choice((0,2))
-    run['choice'] = 1
-    run['duration'] = max(2.35, 5.5 - run['step'] * .13)
+    run['star'], run['wall'] = run['preview']
+    run['preview'] = layout()
+    run['steered'] = False
+    run['duration'] = max(1.55, 2.25 - (run['step']-1)*.025)
     run['end'] = now + run['duration']
 
 
@@ -19,12 +20,15 @@ def command(me, choice, version, now):
     if me['place'] != 'maze':
         return
     run = me.get('maze')
-    if choice == -1 and (not run or not run['hearts']):
-        run = me['maze'] = dict(step=0, hearts=3, score=0, streak=0, last=0)
+    if choice == -1 and (not run or not run['running']):
+        run = me['maze'] = dict(step=0, running=True, choice=1, preview=layout(), score=0, streak=0, last=0)
         junction(run, now)
-    elif (run and run['hearts'] and version == run['step']
+    elif choice == -2 and run:
+        run['running'] = False
+    elif (run and run['running'] and version == run['step']
           and 0 <= choice <= 2 and now < run['end']):
         run['choice'] = choice
+        run['steered'] = True
 
 
 def tick(me, record, now, paused):
@@ -32,12 +36,12 @@ def tick(me, record, now, paused):
         me.pop('maze', None)
         return
     run = me.get('maze')
-    if not run or not run['hearts'] or paused or now < run['end']:
+    if not run or not run['running'] or paused or now < run['end']:
         return
     choice = run['choice']
     run['turn'] = choice
-    if choice == run['wall']:
-        run['hearts'] -= 1
+    # A missed gate only breaks the combo. No unattended leaderboard points.
+    if not run['steered'] or choice == run['wall']:
         run['last'] = run['streak'] = 0
     else:
         run['streak'] = run['streak'] + 1 if choice == run['star'] else 0
@@ -47,8 +51,7 @@ def tick(me, record, now, paused):
         run['score'] += run['last']
         scores = record['scores']
         scores['maze'] = max(scores.get('maze', 0), run['score'])
-    if run['hearts']:
-        junction(run, now)
+    junction(run, now)
 
 
 def leaders(profiles):

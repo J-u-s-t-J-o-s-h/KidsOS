@@ -70,7 +70,7 @@ export function mazeView(w,ui,btn,node,icons,muted){
    box(tile,0x615699,side*2,.012,0,.075,.03,2.4)
   }
  }
- for(let i=0;i<3;i++){
+ for(let i=0;i<6;i++){
   const g=group(way,(i-1)*4,0,0)
   const rim=[]
   for(const side of [-1,1]){
@@ -88,8 +88,8 @@ export function mazeView(w,ui,btn,node,icons,muted){
   const chevron=group(g,0,2.25,.48)
   for(const s of [-1,1])shine(box(chevron,teal,s*.43,0,0,1.28,.21,.15),teal).rotation.z=-s*.68
   const tunnel=group(g)
-  for(const s of [-1,1])box(tunnel,0x282356,s*1.93,2.2,-6,.14,4.45,12)
-  for(let j=1;j<=4;j++)shine(box(tunnel,purple,0,4.5,-j*3,3.8,.11,.22),purple)
+  for(const s of [-1,1])box(tunnel,0x282356,s*1.93,2.2,-1.8,.14,4.45,3.6)
+  for(let j=1;j<=2;j++)shine(box(tunnel,purple,0,4.5,-j*3,3.8,.11,.22),purple)
   gates.push({wall,jewel,rim,chevron})
  }
  for(let i=0;i<38;i++){
@@ -110,6 +110,8 @@ export function mazeView(w,ui,btn,node,icons,muted){
  const row=node('div',ui,'starKeys'),pop=node('div',ui,'starPop')
  const choices=['Left','Straight','Right'].map((name,i)=>btn(row,name,['◀','▲','▶'][i],()=>choose(i)))
  let time=0,step=0,lane=1,waiting=false,active=false,burst=2,beat=-1,boardKey='',previous=0,swipe
+ const finish=btn(ui,'Finish run','🏁 Finish',()=>net.action('maze',-2),'mazeFinish')
+ let distance=0,phase=0,bank=0,follow=0,glow=0
  function begin(){
   if(!net.connected||net.full||net.paused)return
   sound.unlock();sound.notes([392,523,659,784]);net.action('maze',-1)
@@ -128,29 +130,30 @@ export function mazeView(w,ui,btn,node,icons,muted){
  function result(r){
   const points=r.last
   burst=0;previous=runner.root.position.x
-  pop.textContent=points?'+'+points+(points===50?'  ★ ×3':''):'💔'
+  pop.textContent=points?'+'+points+(points===50?'  ★ ×3':''):'🛡️'
   pop.style.color=points?'#ffe774':'#ff7496'
-  sound.notes(points===50?[523,659,784,1047,1319]:points?[659,880,1047]:[294,220,147],.11,points?'sine':'triangle')
+  sound.notes(points===50?[523,659,784,1047,1319]:points?[659,880,1047]:[330,494],.11,points?'sine':'triangle')
  }
  function draw(dt){
   const d=net.data,r=d?.maze,paused=net.paused||net.waiting
   sound.volume(paused)
   if(!paused)time+=dt
   if(paused)dt=0
-  const alive=!!r?.hearts
+  const alive=!!r?.running
   if(alive&&(!active||step!==r.step)){
    if(active)result(r)
+   else {phase=0;distance=0;burst=2}
    active=true;waiting=false;step=r.step;lane=r.choice;beat=-1
   }else if(!alive&&active){
-   if(r)result(r)
+   sound.notes([523,659,784,1047]);burst=2
    active=false;step=0;lane=1;waiting=false
   }
   if(!alive&&!waiting&&r==null)step=0
-  panel.hidden=alive;hud.hidden=row.hidden=touch.hidden=!alive
+  finish.hidden=!alive;panel.hidden=alive;hud.hidden=row.hidden=touch.hidden=!alive
   if(!alive){
    if(waiting&&!net.connected)waiting=false
    title.textContent=r?'⭐ '+r.score:'Star Maze'
-   description.textContent=net.full?'Both seats are busy':!net.connected?'Connecting…':'▲ 10   ★ 25   ✕ −1 ❤️'
+   description.textContent=net.full?'Both seats are busy':!net.connected?'Connecting…':'▲ 10   ★ 25   🛡️ Safe'
    start.disabled=waiting||!net.connected||net.full
    start.textContent=r?'↻  Again':'▶  Run'
    const key=JSON.stringify([d?.leaders,d?.stats?.scores?.maze])
@@ -163,52 +166,61 @@ export function mazeView(w,ui,btn,node,icons,muted){
     }
    }
   }
-  const fraction=alive?T.MathUtils.clamp(1-(w.sharedTime-r.end+r.duration)/r.duration,0,1):.74
-  const progress=1-fraction
+  // Integrate motion locally. Ease out network jitter without rewinding the floor.
+  if(alive&&!paused){
+   const target=step-1+T.MathUtils.clamp(1+(w.sharedTime-r.end)/r.duration,0,1)
+   const delta=target-phase
+   const advance=dt/r.duration*T.MathUtils.clamp(1+delta*4,.76,1.32)
+   phase=Math.min(step,Math.max(step-1,phase+advance))
+   distance+=advance*21
+  }
+  const progress=alive?phase-step+1:.24
+  const fraction=1-progress
   if(alive){
    const other=d.peer?.place==='maze'&&d.peer.maze
-   numbers.textContent='❤️'.repeat(r.hearts)+'   ⭐ '+r.score+'   🏆 '+(d.stats.scores.maze||0)+(other?'   '+icons[d.peer.style[0]]+' '+other.score:'')
+   numbers.textContent='🔥 '+r.streak+'   ⭐ '+r.score+'   🏆 '+(d.stats.scores.maze||0)+(other?'   '+icons[d.peer.style[0]]+' '+other.score:'')
    bar.style.transform='scaleX('+fraction+')'
    choices.forEach((b,i)=>b.classList.toggle('selected',i===lane))
    const pulse=Math.floor(progress*8)
    if(pulse!==beat&&!paused){beat=pulse;sound.notes([[131,165,196,262,147,196,247,294][pulse%8]],.042,'triangle')}
   }
-  // The outgoing lane determines the bend into the next corridor.
-  const bend=alive&&r.last?(r.turn-1):0
-  const turn=bend*(1-w.smooth(0,.82,burst))
-  const target=(lane-1)*4,x=runner.root.position.x
-  runner.root.position.x+=(target-x)*(1-Math.exp(-dt*13))
-  runner.root.position.y=.085*Math.abs(Math.sin(time*10))+(burst<.5?.72*Math.sin(burst*2*pi):0)
-  runner.root.rotation.y=pi+(x-target)*.075
-  runner.step(time*1.55,alive,false)
+  const ease=1-Math.exp(-dt*18)
+  const target=(lane-1)*4
+  const x=runner.root.position.x+=(target-runner.root.position.x)*ease
+  follow+=(x-follow)*(1-Math.exp(-dt*7))
+  bank+=((x-target)*.023-bank)*ease
+  runner.root.position.y=.045*Math.abs(Math.sin(time*13))+(burst<.42?.43*Math.sin(burst*pi/.42):0)
+  runner.root.rotation.y=pi+bank*3
+  runner.step(time*1.92,alive,false)
   const starLane=alive?r.star:2,wall=alive?r.wall:0
-  const z=-.9-13*fraction
-  gates.forEach((g,i)=>{
-   g.wall.visible=i===wall;g.jewel.visible=i===starLane;g.chevron.visible=!g.wall.visible&&!g.jewel.visible
-   g.wall.parent.position.z=z;g.jewel.rotation.y=.62*Math.sin(time*3);g.jewel.position.y=2.32+.27*Math.sin(time*4)
-   const c=i===wall?rose:i===starLane?gold:teal
-   for(const m of g.rim){m.material.color.setHex(c);m.material.emissive.setHex(c)}
-  })
-  lamp.position.set((starLane-1)*4,2.2,z+1.5);lamp.intensity=30+8*Math.sin(time*4)
+  const z=-21*fraction
+  glow+=((starLane-1)*4-glow)*ease
+  lamp.position.set(glow,2.2,z+1.5);lamp.intensity=26+6*Math.sin(time*4)
   const palette=[0x9981ff,0xf86dc3,0x26ddd3,0xff9c56]
-  const tint=palette[Math.floor(step/4)%palette.length]
-  const curve=alive?(r.wall===0?1:r.wall===2?-1:(step%2?1:-1)):0
-  const shift=v=>curve*.021*Math.max(0,-v-1)**2
+  const newTint=new T.Color(palette[Math.floor(step/4)%palette.length])
+  const shift=v=>.85*(Math.sin((distance-v)*.079)-Math.sin(distance*.079))
   tiles.forEach((g,i)=>{
-   const d=9-i*3+(alive?progress*12%3:0)
+   const d=9-((i*3-distance)%48+48)%48
    g.position.set(shift(d),0,d)
-   g.rotation.y=-curve*Math.atan(.042*Math.max(0,-d-1))
+   g.rotation.y=-.067*Math.cos((distance-d)*.079)
    for(const m of g.children)if(m.material.emissiveIntensity===.82&&m.position.y>1){
-    m.material.emissive.setHex(tint);m.material.color.setHex(tint)
+    m.material.emissive.lerp(newTint,dt*4);m.material.color.copy(m.material.emissive)
    }
   })
-  gates.forEach(({wall},i)=>{
-   const a=-curve*Math.atan(.042*Math.max(0,-z-1)),offset=(i-1)*4
-   const g=wall.parent
-   g.position.set(shift(z)+offset*Math.cos(a),0,z-offset*Math.sin(a))
-   g.rotation.y=a
+  // Both junctions travel at the floor speed. The preview becomes the next gate.
+  gates.forEach((g,j)=>{
+   const i=j%3,next=j>=3
+   const [bonus,block]=next&&alive?r.preview:[starLane,wall]
+   const d=z-(next?21:0),root=g.wall.parent
+   root.visible=!next||alive
+   const open=w.smooth(-2.8,0,d)
+   root.position.set(shift(d)+(i-1)*4,0,d)
+   root.scale.y=1-.99*open
+   g.wall.visible=i===block;g.jewel.visible=i===bonus;g.chevron.visible=!g.wall.visible&&!g.jewel.visible
+   g.jewel.rotation.y=.62*Math.sin(time*3);g.jewel.position.y=2.32+.27*Math.sin(time*4)
+   const c=i===block?rose:i===bonus?gold:teal
+   for(const m of g.rim){m.material.color.setHex(c);m.material.emissive.setHex(c)}
   })
-  lamp.position.x=gates[starLane].wall.parent.position.x
   trails.forEach((m,i)=>{
    const f=(time*1.7+i*.618)%1
    m.visible=alive&&burst<.64&&!!r.last
@@ -224,9 +236,9 @@ export function mazeView(w,ui,btn,node,icons,muted){
   })
   camera.aspect=w.camera.aspect;camera.updateProjectionMatrix()
   const dist=Math.max(0,7/camera.aspect-6)
-  camera.position.set(x*.57-turn*1.15,4.55+dist*.32,6.3+dist+Math.max(0,2.2+Math.abs(x)*.34-dist)*w.smooth(.54,1,progress))
-  camera.lookAt(x*.33+shift(z)*.49,1.5,-4.4)
-  camera.rotateZ(turn*.085)
+  camera.position.set(follow*.39,4.94+dist*.32,8.8+dist)
+  camera.lookAt(follow*.21,1.44,-4.4)
+  camera.rotateZ(bank*.53)
   w.renderer.render(scene,camera)
  }
  return {draw,key(k){
